@@ -67,6 +67,13 @@ not enumerate (a `validation` audit package, `data/line_conditioned.py`, and
 `utils/ckpt.py` -- none of these existed in the public repository before,
 and none duplicate core FD/FC/FLI/FL functionality already present here).
 
+## Reading windows with GridWaveforms
+
+The active companion reads materialized windows with [GridWaveforms](https://github.com/julianoelhaf/GridWaveforms)
+and pins its source revision in `pyproject.toml`. Historical partitions consisting of waveform bytes,
+Parquet labels, and feature metadata can be used as they are. The paper’s `v1.0.0` tag retains the
+reader and dependency declarations used for the published reproduction.
+
 ## 3. `psp_helper` dependency removal
 
 The repository as originally exported imported a private, FAU-internal
