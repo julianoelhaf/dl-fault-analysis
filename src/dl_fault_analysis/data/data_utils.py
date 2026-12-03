@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
+from gridwaveforms import load_windowed_dataset as load_materialized_windows
 import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
 from dl_fault_analysis.config import MainConfig
-from dl_fault_analysis.data.window_io import GlobalWindowLoader, generate_paths
+from dl_fault_analysis.data.window_io import generate_paths
 from dl_fault_analysis.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -212,8 +214,12 @@ def load_windowed_dataset(
     config: MainConfig,
 ) -> Tuple[np.memmap, pd.DataFrame, Dict[str, Any]]:
     logger.info("Loading windowed dataset (global view)...")
-    global_loader = GlobalWindowLoader(config)
-    X, y, loader_meta = global_loader.load()
+    raw_path, labels_path = map(Path, generate_paths(config))
+    for path in (labels_path, raw_path.with_suffix(raw_path.suffix + ".meta.json"), raw_path):
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing materialized window file: {path}")
+
+    X, y, loader_meta = load_materialized_windows(config, source="materialized")
 
     log_memmap_file_size(config, X)
 

@@ -148,8 +148,10 @@ removal).
 ## Computational environment
 
 Python >= 3.10; PyTorch, scikit-learn, Hydra, Weights & Biases (optional,
-disabled by default), matplotlib/seaborn. `pip install -e .` installs
-everything from PyPI -- no private package index. The main benchmark's
+disabled by default), matplotlib/seaborn. `pip install -e .` installs the public dependencies,
+including GridWaveforms from a pinned GitHub commit. Install Git before running this command.
+The reader accepts existing global partitions with a waveform `.raw` file, Parquet labels,
+and a `.raw.meta.json` sidecar. The main benchmark’s
 actual training environment (Python 3.12.11, PyTorch 2.5.1+cu121, NumPy
 2.3.4, CUDA 12.1) is recorded per-run in `results/paper/main/raw/`; see
 `docs/PROVENANCE.md` §7 for how that compares to the (RTX 3080-equipped)
