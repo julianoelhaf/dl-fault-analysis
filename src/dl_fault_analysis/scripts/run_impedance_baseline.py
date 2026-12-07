@@ -20,9 +20,8 @@ honest:
 
 * ``per_window``   -- every ``fault_start`` window (the exact sample selection
   the DL FL pipeline uses); apples-to-apples with the reported DL MAE.
-* ``per_episode``  -- one *developed*-fault window per episode (latest
-  ``in_fault``); the proper benchmark for a classical locator that assumes a
-  settled post-fault phasor.
+* ``per_episode``  -- select the latest ``in_fault`` window per episode when
+  available, otherwise the latest eligible fault window.
 
 Outputs to ``results/paper/impedance/`` by default:
 ``aggregate_metrics.csv``, ``per_line.csv``, ``sensitivity.csv``,
@@ -190,6 +189,7 @@ def _agg(err: pd.Series) -> dict:
 
 
 def _dataset_hash(cfg: ImpedanceConfig) -> str:
+    """Preserve the historical digest of the manifest and scenario CSV."""
     h = hashlib.sha256()
     for path in (
         os.path.join(cfg.base_dir, f"{cfg.stem}.raw.manifest.json"),
@@ -209,7 +209,7 @@ def run_impedance_baseline(cfg: ImpedanceConfig) -> dict:
     fault = y[(y.y_fault_present == 1) & (y.y_fault_line.isin(_TERMINALS))].copy()
     # per_window: every fault_start window (DL FL sample selection)
     per_window = fault[fault.status == "fault_start"]
-    # per_episode: latest developed (in_fault) window, else latest fault_start
+    # per_episode: latest in_fault window, else latest eligible fault window
     fault["_dev"] = (fault.status == "in_fault").astype(int)
     per_episode = (
         fault.sort_values(["_dev", "window_start_time"]).groupby("sample_id").tail(1)

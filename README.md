@@ -76,6 +76,10 @@ file layout and known sample/window sanity counts (Table 2).
 
 ## Reproduce the paper
 
+Start with [Table 10 from the original PROTECT-90 release](docs/REPRODUCIBILITY.md#reproduce-table-10-from-the-protect-90-release).
+The recipe builds the paper's 50 ms partition, verifies the inputs, and
+compares the CPU-only impedance baseline with the archived result CSVs.
+
 `hpc/run_deep_learning_models.sh` documents the full parameter grid (5 window
 lengths x 4 targets x up to 9 models). It is a SLURM **template**: the
 original per-job wall-clock/array structure could not be recovered from
