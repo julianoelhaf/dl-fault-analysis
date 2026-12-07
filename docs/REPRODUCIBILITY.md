@@ -59,10 +59,42 @@ and Table 2 describe this inception-only label; the published detection
 results use `y_fault_present`. (The detection-positive counts were summed
 from the per-fold confusion matrices of the published CNN runs.)
 
-There is no bundled validation command for these counts in this repository
-(it would require the multi-GB dataset itself to test); use them as a manual
-sanity check against `y_<topology>_W<...>.parquet`'s row count,
-`(status == "fault_start").sum()` and `y_fault_present.sum()`.
+## Reproduce Table 10 from the PROTECT-90 release
+
+Use a fresh checkout with the dependencies installed. Download the original
+`hv_double_line_90kv_preprocessed_data.zip` and
+`hv_double_line_90kv_labels.csv` from [PROTECT-90 v1.0.0 on Zenodo](https://zenodo.org/records/21109169).
+Keep them together in the download directory and choose a separate work
+directory. The ZIP is about 12 GB. The 50 ms waveform alone is about 12.75 GB,
+with additional space required for the extracted episodes and intermediate
+batches. Allow about 45 GB for the final waveforms if building all five widths.
+
+```sh
+DATA=/absolute/path/to/PROTECT-90-downloads
+WORK=/absolute/path/to/table10-work
+python -m dl_fault_analysis.scripts.reproduce_table10 build --data-dir "$DATA" --work-dir "$WORK"
+python -m dl_fault_analysis.scripts.reproduce_table10 verify --work-dir "$WORK"
+python -m dl_fault_analysis.scripts.reproduce_table10 run --work-dir "$WORK" \
+  --reference-dir results/paper/impedance
+```
+
+`build` checks both Zenodo checksums, stages the original CSV and episode
+files, and uses the pinned GridWaveforms revision to extract 50 ms sliding
+windows every 5 ms, with 80 ms on each side of the annotated onset. It uses
+the inclusive recorded-timestamp crop. The receipt records the input
+digests, resolved settings, environment, waveform SHA-256, and an ordered
+digest of the locator's label fields. `verify` checks the receipt, channel
+order, window counts, and row identities. To build or verify another supported
+width, add `--window-ms 10`, `--window-ms 20`, `--window-ms 30`, or
+`--window-ms 40`. Repeat the option to select several widths in one command.
+
+`run` verifies the 50 ms partition and writes predictions and reports to a
+new `$WORK/table10` directory. It compares all three numerical CSVs with the
+archived results and reports any differing cell. This step uses CPU
+computation and the true line parameters in the original CSV, with no model
+training or cross-validation. On a cluster, run these commands on a
+compute node. The [archive provenance](../results/paper/impedance/PROVENANCE.md)
+explains the historical input digest and the reference artifacts.
 
 ## Reproducing one representative experiment
 
@@ -107,14 +139,16 @@ python src/dl_fault_analysis/scripts/run_perturbation.py \
   --config config/paper/communication/minimal_communication_perturbation_fl_50ms.yaml \
   --windows-local-dir /path/to/PROTECT-90/windows
 
-# Impedance-based localization baseline (Table 10) -- analytic, no training
-python src/dl_fault_analysis/scripts/run_impedance_baseline.py \
+# Impedance baseline when the paper windows are already available
+python -m dl_fault_analysis.scripts.run_impedance_baseline \
   --base-dir /path/to/PROTECT-90/windows \
-  --csv /path/to/PROTECT-90/hv_double_line_90kv_labels.csv
+  --csv /path/to/PROTECT-90/hv_double_line_90kv_labels.csv \
+  --out-dir /path/to/table10-output
 ```
 
-The impedance baseline is deterministic (no training, no folds); re-running
-it reproduces the archived `results/paper/impedance/` values exactly. The
+The impedance baseline is deterministic and uses neither model training nor
+cross-validation. Re-running it on the paper inputs reproduces the archived
+`results/paper/impedance/` values within floating-point tolerance. The
 observability and perturbation runners train models, so re-running them is
 subject to the stochastic-training caveats below.
 
