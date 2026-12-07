@@ -38,20 +38,31 @@ as a CLI override, see below) to the directory containing the windowed
 length (see `src/dl_fault_analysis/data/window_io.py` for the exact expected
 layout and filenames).
 
-Known sanity values for the windowed dataset (from the manuscript):
+Known sanity values for the windowed dataset:
 
-| Window length | Total windows | Fault windows |
-| ------------: | ------------: | ------------: |
-|         10 ms |       279,682 |         9,022 |
-|         20 ms |       261,638 |        27,066 |
-|         30 ms |       243,594 |        45,110 |
-|         40 ms |       225,550 |        63,154 |
-|         50 ms |       207,506 |        81,198 |
+| Window length | Total windows | Fault-inception windows (`status == "fault_start"`) | Detection positives (`y_fault_present.sum()`) |
+| ------------: | ------------: | ------------: | ------------: |
+|         10 ms |       279,682 |         9,022 |       144,352 |
+|         20 ms |       261,638 |        27,066 |       144,352 |
+|         30 ms |       243,594 |        45,110 |       144,352 |
+|         40 ms |       225,550 |        63,154 |       144,352 |
+|         50 ms |       207,506 |        81,198 |       144,352 |
 
-9,022 episodes total, 6.4 kHz sampling. There is no bundled validation
-command for these counts in this repository (it would require the multi-GB
-dataset itself to test); use them as a manual sanity check against
-`y_<topology>_W<...>.parquet`'s row count and `y_fault_present.sum()`.
+9,022 episodes total, 6.4 kHz sampling.
+
+The fault-detection results were trained and evaluated on `y_fault_present`,
+which is 1 for every window from the fault inception on (`fault_start` and
+`in_fault`); that is 16 windows per episode at every window length, i.e.
+52-70 % positives. The third column counts only the windows that contain the
+inception; it is not the detection target. Note that the manuscript's Eq. 2
+and Table 2 describe this inception-only label; the published detection
+results use `y_fault_present`. (The detection-positive counts were summed
+from the per-fold confusion matrices of the published CNN runs.)
+
+There is no bundled validation command for these counts in this repository
+(it would require the multi-GB dataset itself to test); use them as a manual
+sanity check against `y_<topology>_W<...>.parquet`'s row count,
+`(status == "fault_start").sum()` and `y_fault_present.sum()`.
 
 ## Reproducing one representative experiment
 
