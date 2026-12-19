@@ -191,7 +191,7 @@ development repository's history:
    the source of Table 3.
 
    **This campaign's FC results are the source of published Table 5**: the
-   regenerated `table_y_fault_class_main.csv` and `table_y_fault_class_appendix.csv`
+   original `v1.0.0` tables `table_y_fault_class_main.csv` and `table_y_fault_class_appendix.csv`
    (`results/paper/main/`, built purely from this archive) match the
    manuscript's `tab_fc_main_review.tex` and its Accuracy-appendix table
    **exactly, cell-for-cell, to the published precision, across all 9
@@ -331,7 +331,7 @@ latest `created_at` per combination) is not merely "this script's current
 rule" adopted for convenience -- it is the same rule
 `make_tables_wandb.py` already used against the live API before this
 release, and it is now directly validated: regenerating every FC cell from
-`raw/` with this rule reproduces the *published manuscript's* Table 5
+`raw/` with the original display ceiling reproduces Table 5
 (macro-F1) and its Accuracy-appendix table exactly, cell-for-cell, across
 all 9 models and 5 window lengths (§4,
 `tests/unit/test_main_results_archive.py`). No crashed run is ever the

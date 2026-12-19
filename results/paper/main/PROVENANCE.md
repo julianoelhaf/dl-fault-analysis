@@ -13,7 +13,11 @@ come from offline training logs, resolved configurations and per-fold test
 metrics. Each summary contains the five scores in fold order, their mean
 and sample standard deviation. The recorded learning rate and weight decay
 were selected on fold 0. No W&B history was generated for these runs.
-The existing latest-run rule selects seven replacements from 272 runs.
+For each combination the latest finished run with finite means and standard
+deviations for the reported metrics wins. This selects seven replacements
+from 272 runs. The CSV and TeX tables now round scores to three decimals
+without the published display ceiling of `0.999`. A displayed `1.000` can
+therefore represent a score below one. Rankings use unrounded scores.
 
 Training used commit `971d9432` and GridWaveforms `b47050c6`, seed 42
 and early stopping after 15 epochs without improvement. For FD we recovered

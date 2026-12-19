@@ -126,7 +126,7 @@ task has 11 classes and the models behind the published FC results used an
 11-output head, but **Table 3's published parameter counts correspond to an
 earlier 12-output FC configuration**. This is a historical inconsistency in
 the parameter counts only; it does not affect the published FC performance
-results, which are reproduced exactly from `results/paper/main/raw/`. Full
+results, reproduced from `results/paper/main/raw/` with the `v1.0.0` formatting. Full
 evidence: [`docs/PROVENANCE.md`](docs/PROVENANCE.md) §4.
 
 ## Reproducibility notes

@@ -33,6 +33,7 @@ import os
 from dataclasses import dataclass
 from typing import Dict, List, Tuple, Optional
 
+import numpy as np
 import pandas as pd
 import wandb
 
@@ -150,20 +151,6 @@ class MetricSpec:
     std_col: Optional[str]
     higher_is_better: bool
     fmt: str
-    cap_at_one: bool = False
-
-
-def _cap_below_one(m: float, fmt: str) -> float:
-    decimals = None
-    if fmt.startswith(".") and fmt.endswith("f"):
-        try:
-            decimals = int(fmt[1:-1])
-        except ValueError:
-            decimals = None
-    if decimals is None:
-        return 0.999 if m >= 1.0 else m
-    cap = 1.0 - (10 ** (-decimals))
-    return min(m, cap)
 
 
 def _get_first(d: dict, keys: List[str], default=None):
@@ -239,7 +226,7 @@ def _row_from_config_summary(
         s, ["cv5_std/roc_auc", "cv5_std/roc_auc_ovr"]
     )
 
-    # Accuracy (optional)
+    # Accuracy
     row["metrics.accuracy_mean"] = s.get("cv5_mean/accuracy", None)
     row["metrics.accuracy_std"] = s.get("cv5_std/accuracy", None)
 
@@ -291,6 +278,7 @@ def wandb_runs_to_df(entity: str, project: str) -> pd.DataFrame:
     for r in runs:
         row = _row_from_config_summary(dict(r.config), dict(r.summary), r.id, r.created_at)
         if row is not None:
+            row["meta.state"] = r.state
             rows.append(row)
 
     return pd.DataFrame(rows)
@@ -301,9 +289,9 @@ def wandb_runs_to_df_from_export(export_dir: str) -> pd.DataFrame:
     export directory instead of the live W&B API.
 
     Expects `configs.jsonl` and `summaries.jsonl` (one JSON object per line,
-    each with a "run_id" key plus "config"/"summary" respectively) and,
-    optionally, `runs.csv` (with "run_id" and "created_at" columns, used only
-    for `dedupe_latest`). This is the format produced by exporting a W&B
+    each with a "run_id" key plus "config"/"summary" respectively) and
+    a runs.csv with run_id, state and optional created_at columns.
+    This is the format produced by exporting a W&B
     project's runs via the API and dumping each run's `.config`/`.summary`/
     metadata -- see results/paper/main/PROVENANCE.md for how this
     repository's own archived export was produced.
@@ -329,41 +317,39 @@ def wandb_runs_to_df_from_export(export_dir: str) -> pd.DataFrame:
             d = json.loads(line)
             summaries[d["run_id"]] = d["summary"]
 
-    created_at: Dict[str, object] = {}
-    runs_csv_path = os.path.join(export_dir, "runs.csv")
-    if os.path.exists(runs_csv_path):
-        with open(runs_csv_path, encoding="utf-8", newline="") as f:
-            for r in csv_module.DictReader(f):
-                created_at[r["run_id"]] = r.get("created_at")
+    with open(os.path.join(export_dir, "runs.csv"), encoding="utf-8", newline="") as f:
+        metadata = {r["run_id"]: r for r in csv_module.DictReader(f)}
 
     rows: List[Dict[str, object]] = []
     for run_id, c in configs.items():
-        s = summaries.get(run_id, {})
-        row = _row_from_config_summary(c, s, run_id, created_at.get(run_id))
+        meta = metadata.get(run_id, {})
+        row = _row_from_config_summary(c, summaries.get(run_id, {}), run_id, meta.get("created_at"))
         if row is not None:
+            row["meta.state"] = meta.get("state")
             rows.append(row)
 
     return pd.DataFrame(rows)
 
 
 def dedupe_latest(df: pd.DataFrame) -> pd.DataFrame:
-    """Keep the latest run per (dataset, target, window_ms, model).
-
-    A run whose `created_at` is missing or unparseable cannot be ordered, so it
-    is treated as the *oldest*: any run with a real timestamp beats it. This is
-    deliberate. `pd.to_datetime(..., errors="coerce")` turns such values into
-    NaT, and `sort_values` places NaT last by default, so the naive
-    `sort_values(...).drop_duplicates(keep="last")` would preferentially select
-    exactly the runs we know least about -- including, potentially, a crashed
-    attempt over its successful retry. `na_position="first"` inverts that.
-
-    Ties (equal or absent timestamps) are broken by run id rather than by input
-    order, so selection is reproducible and does not depend on how the runs
-    happened to be enumerated by the API or ordered in an offline export.
-    """
+    """Select the latest complete, finished run. Missing timestamps sort first, IDs break ties."""
     keys = ["params.dataset", "params.fault_target", "params.window_ms", "params.model"]
-    df2 = df.copy()
-    df2["meta.created_at"] = pd.to_datetime(df2["meta.created_at"], errors="coerce")
+    df = df.reset_index(drop=True)
+    valid = df["meta.state"].eq("finished")
+    for target, group in df.groupby("params.fault_target"):
+        specs = specs_main(target)
+        if not is_regression(target):  # FL exports omit R2 and P90.
+            specs += specs_appendix(target)
+        cols = [col for spec in specs for col in (spec.mean_col, spec.std_col) if col]
+        values = group.reindex(columns=cols).apply(pd.to_numeric, errors="coerce")
+        valid.loc[group.index] &= np.isfinite(values).fillna(False).all(axis=1)
+
+    df2 = df.loc[valid].copy()
+    if len(df2[keys].drop_duplicates()) != len(df[keys].drop_duplicates()):
+        raise ValueError("No complete finished run for one or more benchmark combinations")
+    df2["meta.created_at"] = pd.to_datetime(
+        df2["meta.created_at"], errors="coerce", format="mixed", utc=True
+    )
 
     n_missing = int(df2["meta.created_at"].isna().sum())
     if n_missing:
@@ -371,7 +357,7 @@ def dedupe_latest(df: pd.DataFrame) -> pd.DataFrame:
             f"[WARN] {n_missing} of {len(df2)} runs have no usable created_at "
             "timestamp; they are treated as oldest and will only be selected if "
             "no timestamped run exists for the same combination. For an offline "
-            "export, this usually means runs.csv is missing or incomplete."
+            "export, this usually means created_at is missing or incomplete."
         )
 
     df2 = df2.sort_values(
@@ -403,10 +389,7 @@ def latex_escape(s: str) -> str:
 def format_cell(mean: object, std: object, spec: MetricSpec) -> str:
     if mean is None or (isinstance(mean, float) and pd.isna(mean)):
         return "--"
-    m = float(mean)
-    if spec.cap_at_one:
-        m = _cap_below_one(m, spec.fmt)
-    m_txt = format(m, spec.fmt)
+    m_txt = format(float(mean), spec.fmt)
 
     if std is None or (isinstance(std, float) and pd.isna(std)):
         return m_txt
@@ -419,10 +402,7 @@ def format_cell_plain(mean: object, std: object, spec: MetricSpec) -> str:
     """Same value formatting as `format_cell`, without LaTeX markup -- for CSV."""
     if mean is None or (isinstance(mean, float) and pd.isna(mean)):
         return ""
-    m = float(mean)
-    if spec.cap_at_one:
-        m = _cap_below_one(m, spec.fmt)
-    m_txt = format(m, spec.fmt)
+    m_txt = format(float(mean), spec.fmt)
     if std is None or (isinstance(std, float) and pd.isna(std)):
         return m_txt
     s_txt = format(float(std), spec.fmt)
@@ -608,8 +588,8 @@ def specs_main(target: str) -> List[MetricSpec]:
             )
 
         return [
-            MetricSpec("F1", f1_mean_col, f1_std_col, True, ".3f", cap_at_one=True),
-            MetricSpec("PR-AUC", pr_mean_col, pr_std_col, True, ".3f", cap_at_one=True),
+            MetricSpec("F1", f1_mean_col, f1_std_col, True, ".3f"),
+            MetricSpec("PR-AUC", pr_mean_col, pr_std_col, True, ".3f"),
         ]
 
     return [
@@ -620,56 +600,17 @@ def specs_main(target: str) -> List[MetricSpec]:
 
 def specs_appendix(target: str) -> List[MetricSpec]:
     if not is_regression(target):
-        if target == "y_fault_present":
-            f1_mean_col, f1_std_col = "metrics.f1_fd_mean", "metrics.f1_fd_std"
-            pr_mean_col, pr_std_col = "metrics.pr_auc_fd_mean", "metrics.pr_auc_fd_std"
-            roc_mean_col, roc_std_col = (
-                "metrics.roc_auc_fd_mean",
-                "metrics.roc_auc_fd_std",
-            )
-            accuracy_mean_col, accuracy_std_col = (
-                "metrics.accuracy_mean",
-                "metrics.accuracy_std",
-            )
-        else:
-            f1_mean_col, f1_std_col = "metrics.f1_macro_mean", "metrics.f1_macro_std"
-            accuracy_mean_col, accuracy_std_col = (
-                "metrics.accuracy_mean",
-                "metrics.accuracy_std",
-            )
-            roc_mean_col, roc_std_col = (
-                "metrics.roc_auc_ovr_mean",
-                "metrics.roc_auc_ovr_std",
-            )
-            pr_mean_col, pr_std_col = (
-                "metrics.pr_auc_macro_mean",
-                "metrics.pr_auc_macro_std",
-            )
-
+        roc = "roc_auc_fd" if target == "y_fault_present" else "roc_auc_ovr"
         return [
-            # NOTE: F1 and PR-AUC are intentionally omitted from the appendix tables
-            # to avoid duplicating the main-text metrics; the appendix focuses on
-            # Accuracy and ROC-AUC as summary classification metrics.
-            # MetricSpec("F1", f1_mean_col, f1_std_col, True, ".3f", cap_at_one=True),
-            # MetricSpec("PR-AUC", pr_mean_col, pr_std_col, True, ".3f", cap_at_one=True),
-            MetricSpec(
-                "Accuracy",
-                accuracy_mean_col,
-                accuracy_std_col,
-                True,
-                ".3f",
-                cap_at_one=True,
-            ),
-            MetricSpec(
-                "ROC-AUC", roc_mean_col, roc_std_col, True, ".3f", cap_at_one=True
-            ),
+            MetricSpec("Accuracy", "metrics.accuracy_mean", "metrics.accuracy_std", True, ".3f"),
+            MetricSpec("ROC-AUC", f"metrics.{roc}_mean", f"metrics.{roc}_std", True, ".3f"),
         ]
 
     return [
         MetricSpec("MAE", "metrics.mae_mean", "metrics.mae_std", False, ".3f"),
         MetricSpec("RMSE", "metrics.rmse_mean", "metrics.rmse_std", False, ".3f"),
         MetricSpec(
-            "$R^2$", "metrics.r2_mean", "metrics.r2_std", True, ".3f", cap_at_one=True
+            "$R^2$", "metrics.r2_mean", "metrics.r2_std", True, ".3f"
         ),
         MetricSpec("P90", "metrics.p90_ae", None, False, ".3f"),
     ]
