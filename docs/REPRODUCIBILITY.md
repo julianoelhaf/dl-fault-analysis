@@ -187,8 +187,8 @@ or the dataset:
 - `results/paper/{impedance,observability,communication}/` -- the actual
   output of the runs behind Tables 8-10, copied byte-for-byte from the
   source commits.
-- `results/paper/main/raw/` -- the author's Weights & Biases export behind
-  Tables 4-7 (`configs.jsonl`, `summaries.jsonl`, `runs.csv`, `history/`).
+- `results/paper/main/raw/` -- the original Weights & Biases export plus seven offline repeats.
+  Use tag `v1.0.0` for Tables 4-7 as published (`configs.jsonl`, `summaries.jsonl`, `runs.csv`, `history/`).
   Regenerate the derived tables with:
 
   ```bash

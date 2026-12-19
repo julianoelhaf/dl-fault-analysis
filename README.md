@@ -105,7 +105,12 @@ non-determinism, and the Table 11 runtime benchmark).
 | Table 11 (runtime) | not re-executable as published; see `config/paper/runtime/README.md` | archived in the manuscript only |
 | Figure 4 (window length vs. performance) | `visualization/plot_window_length_vs_performance_grid.py` (pulls from the live W&B API; not adapted for the offline export) | underlying data archived in `results/paper/main/`, the plot itself is not regenerable offline |
 
-## Published result artifacts
+## Benchmark results
+
+Use [v1.0.0](https://github.com/julianoelhaf/dl-fault-analysis/tree/v1.0.0/results/paper/main)
+for the published tables. The current benchmark uses the same batch size
+(256) and epoch limit (500) for all 180 configurations. Seven runs were
+repeated. See [run provenance](results/paper/main/PROVENANCE.md).
 
 `results/paper/{main,impedance,observability,communication}/` contain the
 actual archived output behind Tables 4-10 -- inspectable directly, no W&B
@@ -155,7 +160,7 @@ Python >= 3.10; PyTorch, scikit-learn, Hydra, Weights & Biases (optional,
 disabled by default), matplotlib/seaborn. `pip install -e .` installs the public dependencies,
 including GridWaveforms from a pinned GitHub commit. Install Git before running this command.
 The reader accepts existing global partitions with a waveform `.raw` file, Parquet labels,
-and a `.raw.meta.json` sidecar. The main benchmark’s
+and a `.raw.meta.json` sidecar. The original benchmark’s
 actual training environment (Python 3.12.11, PyTorch 2.5.1+cu121, NumPy
 2.3.4, CUDA 12.1) is recorded per-run in `results/paper/main/raw/`; see
 `docs/PROVENANCE.md` §7 for how that compares to the (RTX 3080-equipped)

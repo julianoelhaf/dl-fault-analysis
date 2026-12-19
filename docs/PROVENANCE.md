@@ -5,6 +5,10 @@ from, and is honest about what could and could not be recovered or verified.
 It complements [`docs/REPRODUCIBILITY.md`](REPRODUCIBILITY.md), which
 focuses on *how* to run things.
 
+The archive counts and training environment in §§4–8 refer to the
+publication release (`v1.0.0`). The [updated benchmark](../results/paper/main/PROVENANCE.md)
+retains those runs and adds seven repeats under the common training settings.
+
 ## 1. Repository relationship
 
 This repository (`dl-fault-analysis`) is the canonical public/citation

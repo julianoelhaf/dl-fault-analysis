@@ -1,4 +1,29 @@
-# Provenance: main benchmark (Tables 4-7)
+# Main benchmark
+
+The published tables and original export are preserved at `v1.0.0`.
+On 2026-12-19 we repeated the seven configurations originally trained
+with batch size 512 and a limit of 100 epochs. All 180 selected runs now
+use batches of 256 and a limit of 500 epochs.
+
+- FD, 40 ms (A40): GRU and dilated CNN.
+- FLI, 50 ms (A100): InceptionTime, GRU, CNN–LSTM, CNN and dilated CNN.
+
+The seven `slurm-` records in `runs.csv`, `configs.jsonl` and `summaries.jsonl`
+come from offline training logs, resolved configurations and per-fold test
+metrics. Each summary contains the five scores in fold order, their mean
+and sample standard deviation. The recorded learning rate and weight decay
+were selected on fold 0. No W&B history was generated for these runs.
+The existing latest-run rule selects seven replacements from 272 runs.
+
+Training used commit `971d9432` and GridWaveforms `b47050c6`, seed 42
+and early stopping after 15 epochs without improvement. For FD we recovered
+the waveform from overlapping 50 ms windows, verified all 20 and 50 ms
+windows sample by sample, and extracted 40 ms windows at a 5 ms stride.
+GridWaveforms reproduced the original detection labels at both reference
+durations. Episode partitions agree across repeats within each task.
+The original fold assignments are unavailable for direct comparison.
+
+## Original W&B export (v1.0.0)
 
 - **Source:** live Weights & Biases project `julian_oelhaf/dl_comparison_hv_double_line_90kv`,
   exported by the author via the W&B API on 2026-09-15 into `raw/`.
@@ -10,7 +35,7 @@
   referenced as W&B table-file artifacts, not included as raw values in this
   export), `export_failures.json` (empty -- the export completed with no
   failures).
-- **Classification:** `RAW_EXPERIMENT_OUTPUT` for everything under `raw/`,
+- **Classification:** `RAW_EXPERIMENT_OUTPUT` for the original W&B records,
   in the precise sense that it is the verbatim export of what the training
   runs themselves logged -- this repository applied no transformation,
   selection, or recomputation to it. Note for exactness: the metric fields
@@ -24,7 +49,7 @@
   `src/dl_fault_analysis/evaluation/make_tables_wandb.py` (see below) --
   not manually transcribed.
 
-## Coverage
+## Original export coverage
 
 ```
 total archived runs:                          265
@@ -57,7 +82,7 @@ WANDB_EXPORT_DIR=results/paper/main/raw OUT_DIR=/tmp/regenerated \
 
 This reads only the local `raw/` files (no W&B account, no network) and
 reproduces `table_y_*_{main,appendix}.{csv,tex}` byte-for-byte from the
-archived export.
+current archive. For the original tables, run the same command at tag `v1.0.0`.
 
 ## Known gaps in this archive
 
@@ -88,7 +113,7 @@ archived export.
   precision/recall/f1 *are* present as raw scalars in `raw/history/*.csv`
   for classification runs.
 
-## Environment (recovered from these runs' actual config/summary)
+## Original training environment
 
 Unlike the reviewer-added analyses, this archive lets us report the *actual*
 training environment directly from the runs that produced Tables 4-7,

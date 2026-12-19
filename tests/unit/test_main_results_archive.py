@@ -9,7 +9,9 @@ exists, and requires no network access, W&B account, or GPU.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from statistics import mean, stdev
 
 import pandas as pd
 import pytest
@@ -69,6 +71,37 @@ def test_regenerated_main_table_matches_committed_csv(deduped_df: pd.DataFrame, 
     pd.testing.assert_frame_equal(
         regenerated.reset_index(drop=True), committed.reset_index(drop=True)
     )
+
+
+def test_only_seven_short_budget_runs_are_superseded(deduped_df):
+    runs = wandb_runs_to_df_from_export(str(RAW_DIR))
+    original = dedupe_latest(runs[~runs["meta.run_id"].str.startswith("slurm-")])
+    keys = ["params.fault_target", "params.window_ms", "params.model"]
+    before = original.set_index(keys)["meta.run_id"].sort_index()
+    after = deduped_df.set_index(keys)["meta.run_id"].sort_index()
+    expected = {"gru", "dilated_cnn"}
+    assert set(after[after != before].index) == {
+        *(("y_fault_present", 40, m + "_classifier") for m in expected),
+        *(("y_fault_line", 50, m + "_classifier")
+          for m in expected | {"inceptiontime", "cnn", "cnn_lstm"}),
+    }
+    configs = {r["run_id"]: r["config"] for r in map(json.loads, (RAW_DIR / "configs.jsonl").read_text(encoding="utf8").splitlines())}
+    assert {(configs[k]["batch_size"], configs[k]["epochs"]) for k in after} == {(256, 500)}
+    assert {(configs[k]["batch_size"], configs[k]["epochs"]) for k in before[before != after]} == {(512, 100)}
+
+
+def test_repeat_metrics_match_five_folds():
+    with (RAW_DIR / "summaries.jsonl").open(encoding="utf8") as f:
+        repeats = [r["summary"] for r in map(json.loads, f) if r["run_id"].startswith("slurm-")]
+    assert len(repeats) == 7
+    for summary in repeats:
+        for key, value in summary.items():
+            if key.startswith("cv5_mean/"):
+                metric = key.split("/")[1]
+                scores = summary["fold/" + metric]
+                assert len(scores) == 5
+                assert value == pytest.approx(mean(scores))
+                assert summary["cv5_std/" + metric] == pytest.approx(stdev(scores))
 
 
 def test_fl_gru_50ms_mae_matches_the_value_cited_in_the_impedance_baseline_doc(
