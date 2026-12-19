@@ -39,7 +39,7 @@ from dl_fault_analysis.utils.run_utils import (
 )
 from dl_fault_analysis.utils.subgroup_metrics import maybe_run_subgroup_analysis
 from dl_fault_analysis.utils.train_utils import make_loaders, train_best_on_val
-from dl_fault_analysis.utils.tuning_utils import tune_lr_wd_on_single_fold
+from dl_fault_analysis.utils.tuning_utils import tune_lr_wd_on_single_fold, tuning_fingerprint
 
 logger = get_logger(__name__)
 
@@ -169,8 +169,8 @@ def load_checkpoint_into_model(
     ckpt_path: str, model: torch.nn.Module, device: torch.device
 ) -> dict:
     """Load checkpoint into model and return checkpoint metadata."""
-    ckpt = torch.load(ckpt_path, map_location=device)
-    model.load_state_dict(ckpt["model_state_dict"])
+    ckpt = torch.load(ckpt_path, map_location=device, weights_only=True)
+    model.load_state_dict(ckpt["state_dict"] if "state_dict" in ckpt else ckpt["model_state_dict"])
     model.eval()
     return ckpt
 
@@ -406,7 +406,7 @@ def main(config: MainConfig) -> None:
     # Run-specific output directory (under configured out_dir)
     # ----------------------------
     top_out_dir = str(getattr(config.training, "out_dir", "outputs"))
-    run_id = wb_run.id if wb_run is not None else env_info["timestamp"]
+    run_id = wb_run.id if wb_run is not None else env_info["timestamp"].replace(":", "-")
     run_out_dir = os.path.join(top_out_dir, f"run_{run_id}")
     os.makedirs(run_out_dir, exist_ok=True)
 
@@ -420,9 +420,6 @@ def main(config: MainConfig) -> None:
         if hasattr(groups_used, "to_numpy")
         else np.asarray(groups_used)
     )
-    idx_all = np.arange(len(labels_df_used), dtype=int)
-
-    # Use stratified CV splitting for multiclass to ensure balanced class distribution
     splits = build_cv_splits_stratified(
         y_all=y_all,
         groups_np=groups_np,
@@ -431,58 +428,61 @@ def main(config: MainConfig) -> None:
         seed=seed,
     )
 
-    best_lr, best_wd, eval_only, resave_eval_only = select_best_lr_wd(
-        config,
-        X_used,
-        list(feature_indices_for_ds) if feature_indices_for_ds is not None else None,
-        task_type,
-        criterion,
-        primary_name,
-        higher_is_better,
-        valid_row_idx,
-        labels_df_used,
-        y_all,
-        out_dim,
-        F_eff,
-        flat_dim,
-        seed,
-        n_splits,
-    )
+    training = config.training
+    eval_only = bool(training.eval_only)
+    resave_eval_only = bool(getattr(training, "resave_in_eval_only", False))
+    tune = training.tune_lr_wd and not eval_only
+    shared = training.calib_fold
+    if tune and shared is not None and (type(shared) is not int or not 0 <= shared < n_splits):
+        raise ValueError(f"Invalid calibration fold: {shared}")
 
-    if wb_run is not None:
-        wb_run.summary["protocol/n_splits"] = int(n_splits)
-        wb_run.config.update(
-            {"lr_used": float(best_lr), "weight_decay_used": float(best_wd)},
-            allow_val_change=True,
-        )
-        wb_run.summary["opt/lr_used"] = float(best_lr)
-        wb_run.summary["opt/wd_used"] = float(best_wd)
-
-    # ----------------------------
-    # Run bookkeeping
-    # ----------------------------
-    all_fold_metrics: list[dict] = []
-
-    ckpt_dir = str(getattr(config.training, "ckpt_dir", "outputs/checkpoints"))
-
-    # Iterate folds (GroupKFold CV5, group-safe val split inside each fold)
-    for fold_idx, (train_pool_idx, test_idx) in enumerate(splits, start=0):
-        train_pool_idx = np.asarray(train_pool_idx, dtype=int)
-        test_idx = np.asarray(test_idx, dtype=int)
-
-        set_seed(int(seed))
-
-        # Group-safe val split from train_pool (no leakage across episodes)
-        # Note: split_seed is offset by fold_idx to ensure different val splits per fold,
-        # which is standard practice to maximize data utilization and reduce variance.
-        # The base split_seed still determines reproducibility for a given fold.
+    folds = []
+    for fold_idx, (pool, test_idx) in enumerate(splits):
         idx_train, idx_val = split_train_val_from_train_pool(
-            groups_used=groups_used,
-            train_pool_idx=train_pool_idx,
-            val_size=float(config.training.val_size),
-            split_seed=int(config.training.split_seed) + int(fold_idx),
+            groups_used, pool, float(training.val_size), int(training.split_seed) + fold_idx
         )
+        save_fold_splits(run_out_dir, fold_idx, idx_train, idx_val, test_idx,
+                         labels_df_used, L.SAMPLE_ID)
+        folds.append((idx_train, idx_val, test_idx))
 
+    if tune:
+        fingerprint = tuning_fingerprint(
+            config, X_used, y_all, groups_np, valid_row_idx, feature_indices_for_ds
+        )
+    if wb_run is not None:
+        wb_run.summary["protocol/n_splits"] = n_splits
+
+    all_fold_metrics: list[dict] = []
+    ckpt_dir = str(training.ckpt_dir)
+    if shared is None and training.tune_lr_wd:
+        ckpt_dir = os.path.join(ckpt_dir, "per_fold")
+
+    best_lr, best_wd = float(training.learning_rate), float(training.weight_decay)
+    selection = {}
+    for fold_idx, (idx_train, idx_val, test_idx) in enumerate(folds):
+        if tune and (shared is None or fold_idx == 0):
+            source = fold_idx if shared is None else shared
+            train, val, _ = folds[source]
+            best_lr, best_wd, details = tune_lr_wd_on_single_fold(
+                config=config, X_used=X_used, y_all=y_all, task_type=task_type,
+                feature_indices_for_ds=feature_indices_for_ds, valid_row_idx=valid_row_idx,
+                idx_train=train, idx_val=val, fingerprint=fingerprint,
+                fold_idx=source, seed=seed, F_eff=F_eff, flat_dim=flat_dim, out_dim=out_dim,
+                criterion=criterion, primary_name=primary_name, higher_is_better=higher_is_better,
+                lrs=list(training.lr_grid), wds=list(training.wd_grid),
+                cache_dir=training.tune_cache_dir, subsample_ratio=training.tune_subsample_ratio,
+                max_epochs=training.tune_max_epochs,
+            )
+            selection = {"calib_fold": source, "cache_id": details["cache_id"]}
+        if not eval_only:
+            selection.update(lr_used=best_lr, weight_decay_used=best_wd)
+            if wb_run is not None and fold_idx == 0 and (not tune or shared is not None):
+                wb_run.config.update(selection, allow_val_change=True)
+                wb_run.summary["opt/lr_used"] = best_lr
+                wb_run.summary["opt/wd_used"] = best_wd
+
+        # A cache hit and a fresh search must start the final fit from the same seed.
+        set_seed(int(seed))
         logger.info(
             "[fold %d/%d] split sizes: train=%d | val=%d | test=%d",
             fold_idx + 1,
@@ -568,6 +568,7 @@ def main(config: MainConfig) -> None:
                 expected_model=str(config.model.model_name),
                 expected_window_s=float(config.window_extraction.window_length),
             )
+            selection = ckpt.get("selection", {})
             logger.info("Loaded checkpoint: %s", ckpt_path)
         else:
             train_best_on_val(
@@ -604,6 +605,7 @@ def main(config: MainConfig) -> None:
         # store fold+seed metrics for later aggregation
         metrics_row = {
             "fold": int(fold_idx),  # or fold_idx+1 if you prefer 1-based
+            **selection,
             "n_train": int(len(idx_train)),
             "n_val": int(len(idx_val)),
             "n_test": int(len(test_idx)),
@@ -623,21 +625,6 @@ def main(config: MainConfig) -> None:
         # Define output directory
         out_dir = run_out_dir
         os.makedirs(out_dir, exist_ok=True)
-        
-        # Save fold split identity (group IDs for reproducibility)
-        try:
-            split_path = save_fold_splits(
-                out_dir=out_dir,
-                fold_idx=fold_idx,
-                idx_train=idx_train,
-                idx_val=idx_val,
-                idx_test=test_idx,
-                labels_df=labels_df_used,
-                group_col=L.SAMPLE_ID,
-            )
-            logger.info("Saved fold splits: %s", split_path)
-        except Exception as e:
-            logger.warning("Failed to save fold splits: %s", e)
         
         # Save predictions with metadata
         try:
@@ -736,6 +723,7 @@ def main(config: MainConfig) -> None:
                 feature_indices_for_ds=feature_indices_for_ds,
                 class_to_idx=class_to_idx,
                 test_metrics=test_metrics,
+                selection=selection,
                 X_used_shape=tuple(X_used.shape),
                 fold_idx=int(fold_idx),
                 seed=int(seed),
@@ -806,74 +794,6 @@ def main(config: MainConfig) -> None:
         wandb.finish()
 
 
-def select_best_lr_wd(
-    config: MainConfig,
-    X_used: np.ndarray,
-    feature_indices_for_ds: list[int] | np.ndarray | None,
-    task_type: str,
-    criterion: torch.nn.Module,
-    primary_name: str,
-    higher_is_better: bool,
-    valid_row_idx: np.ndarray | None,
-    labels_df_used: pd.DataFrame,
-    y_all: np.ndarray,
-    out_dim: int,
-    F_eff: int,
-    flat_dim: int,
-    seed: int,
-    n_splits: int,
-):
-    best_lr = float(config.training.learning_rate)
-    best_wd = float(config.training.weight_decay)
-
-    eval_only = bool(getattr(config.training, "eval_only", False))
-    resave_eval_only = bool(getattr(config.training, "resave_in_eval_only", False))
-
-    tuning_enabled = bool(getattr(config.training, "tune_lr_wd", False))
-    if tuning_enabled and (not eval_only):
-        lr_grid = list(
-            map(float, getattr(config.training, "lr_grid", [1e-4, 3e-4, 1e-3]))
-        )
-        wd_grid = list(
-            map(float, getattr(config.training, "wd_grid", [0.0, 1e-4, 1e-3]))
-        )
-        calib_fold = int(getattr(config.training, "calib_fold", 0))
-        cache_dir = str(getattr(config.training, "tune_cache_dir", "outputs/tuning"))
-        subsample_ratio = getattr(config.training, "tune_subsample_ratio", None)
-        max_epochs = getattr(config.training, "tune_max_epochs", None)
-
-        best_lr, best_wd, _tune_details = tune_lr_wd_on_single_fold(
-            config=config,
-            X_used=X_used,
-            y_all=y_all,
-            task_type=task_type,
-            feature_indices_for_ds=feature_indices_for_ds,
-            valid_row_idx=valid_row_idx,
-            labels_df_used=labels_df_used,
-            fold_idx=calib_fold,
-            seed=seed,
-            F_eff=int(F_eff),
-            flat_dim=int(flat_dim),
-            out_dim=int(out_dim),
-            criterion=criterion,
-            primary_name=primary_name,
-            higher_is_better=higher_is_better,
-            lrs=lr_grid,
-            wds=wd_grid,
-            cache_dir=cache_dir,
-            subsample_ratio=(
-                float(subsample_ratio) if subsample_ratio is not None else None
-            ),
-            max_epochs=int(max_epochs) if max_epochs is not None else None,
-            n_splits=int(n_splits),
-        )
-        logger.info(
-            "Tuning selected lr=%g wd=%g (calib_fold=%d)", best_lr, best_wd, calib_fold
-        )
-
-    return best_lr, best_wd, eval_only, resave_eval_only
-
-
 def setup_wandb_logging(
     config: MainConfig,
     target_label: str,
@@ -902,6 +822,8 @@ def setup_wandb_logging(
                 "n_features": int(F_eff),
                 "window_length_s": float(window_s),
                 "window_length_ms": int(window_ms),
+                "calib_fold": config.training.calib_fold,
+                "tune_lr_wd": config.training.tune_lr_wd,
                 "batch_size": int(config.training.batch_size),
                 "lr": float(config.training.learning_rate),
                 "weight_decay": float(config.training.weight_decay),

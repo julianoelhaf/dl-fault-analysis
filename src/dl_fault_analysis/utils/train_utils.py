@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -24,7 +24,8 @@ def train_one_epoch(
     task_type: str,
 ) -> float:
     model.train()
-    losses: List[float] = []
+    loss_sum = 0.0
+    n_samples = 0
 
     for xb, yb in loader:
         xb = xb.to(device, non_blocking=True)
@@ -40,9 +41,10 @@ def train_one_epoch(
 
         loss.backward()
         optimizer.step()
-        losses.append(loss.item())
+        loss_sum += loss.item() * len(yb)
+        n_samples += len(yb)
 
-    return float(np.mean(losses)) if losses else float("nan")
+    return loss_sum / n_samples if n_samples else float("nan")
 
 
 def train_best_on_val(

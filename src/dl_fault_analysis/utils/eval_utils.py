@@ -46,7 +46,8 @@ def evaluate(
     y_true_list: List[np.ndarray] = []
     y_pred_list: List[np.ndarray] = []
     y_prob_list: List[np.ndarray] = []  # for AUC metrics
-    losses: List[float] = []
+    loss_sum = 0.0
+    n_samples = 0
 
     if task_type == "binary":
         criterion = nn.BCEWithLogitsLoss()
@@ -68,7 +69,6 @@ def evaluate(
             y_true_list.append(yb.cpu().numpy())
             y_pred_list.append(pred.cpu().numpy())
             y_prob_list.append(probs.cpu().numpy())
-            losses.append(loss.item())
 
         elif task_type == "binary":
             logits = out.squeeze(-1)
@@ -78,19 +78,20 @@ def evaluate(
             y_true_list.append(yb.cpu().numpy())
             y_pred_list.append(pred.cpu().numpy())
             y_prob_list.append(probs.cpu().numpy())
-            losses.append(loss.item())
 
         else:
             pred = out.squeeze(-1)
             loss = criterion(pred, yb)
             y_true_list.append(yb.cpu().numpy())
             y_pred_list.append(pred.cpu().numpy())
-            losses.append(loss.item())
+
+        loss_sum += loss.item() * len(yb)
+        n_samples += len(yb)
 
     y_true = np.concatenate(y_true_list, axis=0) if y_true_list else np.array([])
     y_pred = np.concatenate(y_pred_list, axis=0) if y_pred_list else np.array([])
     y_prob = np.concatenate(y_prob_list, axis=0) if y_prob_list else np.array([])
-    loss_mean = float(np.mean(losses)) if losses else float("nan")
+    loss_mean = loss_sum / n_samples if n_samples else float("nan")
 
     metrics: Dict[str, float] = {"loss": loss_mean}
 

@@ -12,7 +12,18 @@ does not have to reconstruct that from the shell script alone.
 docs/PROVENANCE.md), `batch_size=256`, `learning_rate=1e-4`,
 `weight_decay=1e-4`, `epochs=500`, `patience=15`,
 `tune_lr_wd=true` with `lr_grid`/`wd_grid = [0.01, 0.001, 0.0001]` on a single
-calibration fold (`calib_fold=0`).
+calibration fold (`calib_fold=0`). This reuses the selected pair across all
+five fits. Use `v1.0.0` for the published artifacts and original batch-mean
+loss logs. Current loss logs weight batches by sample count.
+
+For a separate comparison, override `training.calib_fold=null`. Each outer
+fold then tunes exclusively on its own grouped training/validation split.
+Use a separate tracking project or export for each protocol. Per-fold
+checkpoints use the `per_fold/` subdirectory. The run directory contains
+episode IDs under `splits/` and selected settings in `cv5_fold_metrics.csv`.
+The cache key includes the resolved settings, ordered inputs and split
+indices. Existing filename-based caches are ignored. Use a fresh cache
+directory after changing training code or dependencies.
 
 **Grid dimensions**, iterated by `hpc/run_deep_learning_models.sh`
 (a template -- see the script's own header comment):

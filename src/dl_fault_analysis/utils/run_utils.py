@@ -94,7 +94,7 @@ def get_env_info() -> Dict[str, Any]:
         "python_version": sys.version,
         "platform": platform.platform(),
         "hostname": platform.node(),
-        "torch_version": torch.__version__,
+        "torch_version": str(torch.__version__),
         "numpy_version": np.__version__,
         "sklearn_version": sklearn_version,
         "pandas_version": pandas_version,
@@ -223,6 +223,7 @@ def save_checkpoint(
     class_to_idx: Optional[Dict[Any, int]],
     test_metrics: Dict[str, float],
     X_used_shape: Tuple[int, int, int],
+    selection: Optional[Dict[str, Any]] = None,
     fold_idx: Optional[int] = None,
     seed: Optional[int] = None,
 ) -> None:
@@ -250,6 +251,7 @@ def save_checkpoint(
             "X_shape": tuple(X_used_shape),
         },
         "test_metrics": dict(test_metrics),
+        "selection": selection or {},
         "train_cfg": _to_jsonable(getattr(config, "training", None)),
         "model_cfg": _to_jsonable(getattr(config, "model", None)),
         "dataset_cfg": _to_jsonable(getattr(config, "dataset", None)),
@@ -381,7 +383,11 @@ def save_fold_splits(
     splits_dir = os.path.join(out_dir, "splits")
     os.makedirs(splits_dir, exist_ok=True)
 
-    # Extract group IDs for each split
+    if labels_df[group_col].isna().any():
+        raise ValueError(f"Fold {fold_idx} has missing episode IDs")
+    indices = np.concatenate((idx_train, idx_val, idx_test))
+    if not np.array_equal(np.sort(indices), np.arange(len(labels_df))):
+        raise ValueError(f"Fold {fold_idx} does not partition the dataset")
     split_data = {
         "fold": fold_idx,
         "train_groups": sorted(labels_df.iloc[idx_train][group_col].unique().tolist()),
@@ -392,6 +398,9 @@ def save_fold_splits(
         "n_test": len(idx_test),
     }
 
+    groups = [set(split_data[f"{role}_groups"]) for role in ("train", "val", "test")]
+    if not all(groups) or sum(map(len, groups)) != len(set.union(*groups)):
+        raise ValueError(f"Fold {fold_idx} has empty or overlapping episode groups")
     out_path = os.path.join(splits_dir, f"fold{fold_idx}_splits.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(split_data, f, indent=2)
