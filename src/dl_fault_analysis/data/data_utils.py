@@ -408,7 +408,9 @@ class WindowedDataset(Dataset):
         feature_indices: Optional[Sequence[int]] = None,
         ensure_writable: bool = True,
         row_indices: Optional[np.ndarray] = None,
+        apply_minmax: bool = True,
     ):
+        self.apply_minmax = apply_minmax
         self.X = X
         self.y = y
         self.indices = np.asarray(indices, dtype=np.int64)
@@ -490,7 +492,8 @@ class WindowedDataset(Dataset):
         if self.feature_indices is not None:
             x_np = x_np[:, self.feature_indices]  # per-sample allocation only
 
-        x_np = scale_sample_to_minus1_1(x_np)
+        x_np = (scale_sample_to_minus1_1(x_np) if self.apply_minmax else
+                np.array(x_np, dtype=np.float32, order="C", copy=True))
 
         if self.ensure_writable:
             x_np = np.ascontiguousarray(x_np)

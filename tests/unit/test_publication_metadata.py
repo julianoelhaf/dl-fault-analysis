@@ -92,6 +92,6 @@ def test_software_version_is_consistent_across_metadata_files():
         f"CITATION.cff version ({cff_version!r}) does not match "
         f"pyproject.toml version ({pyproject_version!r})"
     )
-    assert re.match(r"^\d+\.\d+\.\d+$", cff_version), (
-        f"expected a semantic version, got {cff_version!r}"
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:rc[1-9]\d*)?", cff_version), (
+        f"expected X.Y.Z or X.Y.ZrcN, got {cff_version!r}"
     )

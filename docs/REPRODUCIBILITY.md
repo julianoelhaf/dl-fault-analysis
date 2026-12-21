@@ -15,9 +15,9 @@ files, see [`docs/PROVENANCE.md`](PROVENANCE.md).
 - **PyTorch / CUDA build:** not pinned anywhere for the actual study runs
   (see `docs/PROVENANCE.md` §7). `pyproject.toml` declares `torch>=2.1`,
   which is a compatible range, not a claim about the exact paper build.
-- **Dependencies:** `pip install -e .` installs everything needed from
-  PyPI -- no private package index, no `psp_helper`, no FAU-internal
-  infrastructure (see `docs/PROVENANCE.md` §3).
+- **Dependencies:** use the verified GridWaveforms 0.3.0rc8 wheel until
+  this version is available on the configured index. See the
+  [release checks](RELEASE.md) for build and verification instructions.
 
 ## Installing
 
@@ -25,7 +25,8 @@ files, see [`docs/PROVENANCE.md`](PROVENANCE.md).
 git clone https://github.com/julianoelhaf/dl-fault-analysis
 cd dl-fault-analysis
 python -m venv .venv && source .venv/bin/activate   # or your preferred env manager
-pip install -e .
+python -m pip install DIST/gridwaveforms-0.3.0rc8-py3-none-any.whl -e .
+python -m pip check
 ```
 
 ## Dataset
@@ -79,7 +80,7 @@ python -m dl_fault_analysis.scripts.reproduce_table10 run --work-dir "$WORK" \
 ```
 
 `build` checks both Zenodo checksums, stages the original CSV and episode
-files, and uses the pinned GridWaveforms revision to extract 50 ms sliding
+files, and uses GridWaveforms 0.3.0rc8 to extract 50 ms sliding
 windows every 5 ms, with 80 ms on each side of the annotated onset. It uses
 the inclusive recorded-timestamp crop. The receipt records the input
 digests, resolved settings, environment, waveform SHA-256, and an ordered
@@ -187,8 +188,8 @@ or the dataset:
 - `results/paper/{impedance,observability,communication}/` -- the actual
   output of the runs behind Tables 8-10, copied byte-for-byte from the
   source commits.
-- `results/paper/main/raw/` -- the author's Weights & Biases export behind
-  Tables 4-7 (`configs.jsonl`, `summaries.jsonl`, `runs.csv`, `history/`).
+- `results/paper/main/raw/` -- the original Weights & Biases export plus seven offline repeats.
+  Use tag `v1.0.0` for Tables 4-7 as published (`configs.jsonl`, `summaries.jsonl`, `runs.csv`, `history/`).
   Regenerate the derived tables with:
 
   ```bash

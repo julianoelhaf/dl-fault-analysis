@@ -5,6 +5,10 @@ from, and is honest about what could and could not be recovered or verified.
 It complements [`docs/REPRODUCIBILITY.md`](REPRODUCIBILITY.md), which
 focuses on *how* to run things.
 
+The archive counts and training environment in §§4–8 refer to the
+publication release (`v1.0.0`). The [updated benchmark](../results/paper/main/PROVENANCE.md)
+retains those runs and adds seven repeats under the common training settings.
+
 ## 1. Repository relationship
 
 This repository (`dl-fault-analysis`) is the canonical public/citation
@@ -70,7 +74,9 @@ and none duplicate core FD/FC/FLI/FL functionality already present here).
 ## Reading windows with GridWaveforms
 
 The active companion reads materialized windows with [GridWaveforms](https://github.com/julianoelhaf/GridWaveforms)
-and pins its source revision in `pyproject.toml`. Historical partitions consisting of waveform bytes,
+and pins version 0.3.0rc8 in `pyproject.toml`. The Table 10 verifier
+retains the original producer identifier for receipts from `c20d6a3`.
+New receipts record the installed release. Historical partitions consisting of waveform bytes,
 Parquet labels, and feature metadata can be used as they are. The paper’s `v1.0.0` tag retains the
 reader and dependency declarations used for the published reproduction.
 
@@ -187,7 +193,7 @@ development repository's history:
    the source of Table 3.
 
    **This campaign's FC results are the source of published Table 5**: the
-   regenerated `table_y_fault_class_main.csv` and `table_y_fault_class_appendix.csv`
+   original `v1.0.0` tables `table_y_fault_class_main.csv` and `table_y_fault_class_appendix.csv`
    (`results/paper/main/`, built purely from this archive) match the
    manuscript's `tab_fc_main_review.tex` and its Accuracy-appendix table
    **exactly, cell-for-cell, to the published precision, across all 9
@@ -327,7 +333,7 @@ latest `created_at` per combination) is not merely "this script's current
 rule" adopted for convenience -- it is the same rule
 `make_tables_wandb.py` already used against the live API before this
 release, and it is now directly validated: regenerating every FC cell from
-`raw/` with this rule reproduces the *published manuscript's* Table 5
+`raw/` with the original display ceiling reproduces Table 5
 (macro-F1) and its Accuracy-appendix table exactly, cell-for-cell, across
 all 9 models and 5 window lengths (§4,
 `tests/unit/test_main_results_archive.py`). No crashed run is ever the

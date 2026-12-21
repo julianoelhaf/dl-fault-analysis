@@ -1,0 +1,8 @@
+task,model,window_ms,metric,original,replacement,before,after,training_commit
+FD,GRU,40,f1,3c4gkxej,slurm-5216069_5,0.997 ± 0.001,0.998 ± 0.001,971d9432d8e58bac99af196afcaa99d335e568b8
+FD,Dilated CNN,40,f1,d5ollg5y,slurm-5216069_6,0.998 ± 0.000,0.998 ± 0.001,971d9432d8e58bac99af196afcaa99d335e568b8
+FLI,GRU,50,f1_macro,gaqtra4k,slurm-5216053_1,0.994 ± 0.006,0.998 ± 0.001,971d9432d8e58bac99af196afcaa99d335e568b8
+FLI,InceptionTime,50,f1_macro,0otpat17,slurm-5216053_0,0.995 ± 0.003,0.998 ± 0.001,971d9432d8e58bac99af196afcaa99d335e568b8
+FLI,CNN--LSTM,50,f1_macro,vui26qn2,slurm-5216053_2,0.992 ± 0.006,0.995 ± 0.002,971d9432d8e58bac99af196afcaa99d335e568b8
+FLI,CNN,50,f1_macro,w98am7md,slurm-5216053_3,0.982 ± 0.006,0.981 ± 0.004,971d9432d8e58bac99af196afcaa99d335e568b8
+FLI,Dilated CNN,50,f1_macro,k38imdf8,slurm-5216053_4,0.967 ± 0.019,0.986 ± 0.008,971d9432d8e58bac99af196afcaa99d335e568b8

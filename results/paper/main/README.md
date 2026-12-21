@@ -1,13 +1,12 @@
 # Main benchmark results (Tables 4-7)
 
-Archived: exported from the live Weights & Biases project by the author and
-committed here. See [`PROVENANCE.md`](PROVENANCE.md) for exactly what is
+Use tag `v1.0.0` for the published tables. The current tables include seven repeat runs. See [`PROVENANCE.md`](PROVENANCE.md) for exactly what is
 raw vs. derived, the deduplication rule applied, coverage, and known gaps
 (Table 3's parameter counts and the FL appendix's R^2/P90 columns are not
 recoverable from this export).
 
-- `raw/` -- the archived W&B export (`configs.jsonl`, `summaries.jsonl`,
-  `runs.csv`, `history/`), one entry per training run.
+- `raw/` -- the W&B export and offline repeats (`configs.jsonl`, `summaries.jsonl`,
+  `runs.csv`, `history/`), with scalar history for W&B runs only.
 - `table_y_<target>_main.{csv,tex}` / `table_y_<target>_appendix.{csv,tex}`
   -- derived tables (mean +/- std over 5 folds), regenerable from `raw/`
   with `src/dl_fault_analysis/evaluation/make_tables_wandb.py`
