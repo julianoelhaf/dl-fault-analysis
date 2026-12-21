@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Install and test (Python ${{ matrix.python-version }})
@@ -14,19 +17,24 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd  # v5.0.1
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install package (no private dependencies, no GPU, no dataset)
         run: |
           python -m pip install --upgrade pip
-          pip install -e .
+          python -m pip install build
+          python -m build
+          python -m pip install --no-deps -r requirements-github.txt
+          python -m pip install dist/*.whl
           python -m pip install pytest
           python -m pip check
+          python tools/verify_release.py > release-check.json
+          python tools/verify_snapshot.py
 
       - name: Byte-compile the package
         run: python -m compileall -q src
@@ -46,4 +54,4 @@ jobs:
           fi
 
       - name: Run tests
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v

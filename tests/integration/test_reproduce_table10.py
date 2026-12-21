@@ -83,6 +83,26 @@ def _baseline(raw, work, dest):
     ))
 
 
+def test_legacy_producer_identity(release, tmp_path):
+    import json
+
+    data, _ = release
+    work = tmp_path / "legacy"
+    raw = _build(data, work)
+    path = table._receipt_path(raw)
+    saved = json.loads(path.read_bytes())
+    assert saved["gridwaveforms_revision"] == "0.3.0rc8"
+    saved["gridwaveforms_revision"] = table.LEGACY_REVISION
+    path.write_text(json.dumps(saved))
+    before = path.read_bytes()
+    assert table._verify(work, 50) == raw
+    assert before == path.read_bytes()
+    saved["raw_sha256"] = "invalid"
+    path.write_text(json.dumps(saved))
+    with pytest.raises(ValueError, match="raw_sha256"):
+        table._verify(work, 50)
+
+
 def test_build_verify_and_reproduce_table10(release, tmp_path):
     data, frame = release
     work = tmp_path / "work"

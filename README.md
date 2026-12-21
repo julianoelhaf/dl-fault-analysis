@@ -17,8 +17,8 @@ Dataset: **PROTECT-90 v1.0.0**, DOI: [10.5281/zenodo.21109169](https://doi.org/1
 This repository contains the deep-learning benchmark code (four protection
 tasks, nine architectures) plus three reviewer-added evaluations
 (reduced-observability sensitivity, communication-perturbation robustness,
-and a classical impedance-based localization baseline). It installs and runs
-without any FAU-internal or otherwise private dependency. See
+and a classical impedance-based localization baseline). This release candidate requires GridWaveforms 0.3.0rc8.
+The quick start targets a separate GridWaveforms GitHub release. See the [release instructions](docs/RELEASE.md). See
 [Reproducibility notes](#reproducibility-notes) for exactly what is and is
 not reproducible from this repository alone.
 
@@ -44,10 +44,14 @@ physics-based fault-localization baseline (Table 10) -- see
 
 ## Quick start
 
+[Verify the installed wheel and record the environment](docs/RELEASE.md) before running experiments.
+
 ```bash
 git clone https://github.com/julianoelhaf/dl-fault-analysis
 cd dl-fault-analysis
-pip install -e .
+# After the matching GitHub release is available:
+python -m pip install --no-deps -r requirements-github.txt
+python -m pip install -e .
 
 python src/dl_fault_analysis/scripts/run_dl_experiment.py \
   dataset=hv_double_line_90kv \
@@ -89,6 +93,24 @@ it as a single job. See
 analyses' runner commands and for reproducibility caveats (the CV split, GPU
 non-determinism, and the Table 11 runtime benchmark).
 
+## Optional shared PROTECT-90 split
+
+For new comparisons in the global benchmark runner, append the Hydra override
+`+training.split_protocol=protect90-v1`. Omit it for the original CV procedure.
+This option fixes all five outer test sets and their inner validation sets
+after target filtering. Training seeds still govern optimization. The split
+seed and validation fraction do not change the frozen assignments. Use
+`training.tune_lr_wd=false` for fixed optimizer settings or
+`training.calib_fold=null` for independent tuning within each fold.
+Results and checkpoints use a separate `protect90-v1` subdirectory. Each
+run records the protocol and all five sets of episode IDs. This option
+applies only to the global runner, independently of the paper-specific studies.
+
+GridWaveforms 0.3.0rc8 includes the frozen assignment and verifies its
+checksum locally. No separate checkout or path override is required.
+The option selects a shared partition only. Keep the original target,
+preprocessing, training population and split settings for historical results.
+
 ## Paper result mapping
 
 | Paper item | Command / config | Archived result |
@@ -129,6 +151,8 @@ the parameter counts only; it does not affect the published FC performance
 results, reproduced from `results/paper/main/raw/` with the `v1.0.0` formatting. Full
 evidence: [`docs/PROVENANCE.md`](docs/PROVENANCE.md) §4.
 
+[Supplementary preprocessing controls and fold verification](docs/SUPPLEMENTARY_REPLAY.md)
+
 ## Reproducibility notes
 
 This repository provides the code and frozen configurations for every
@@ -157,8 +181,8 @@ removal).
 ## Computational environment
 
 Python >= 3.10; PyTorch, scikit-learn, Hydra, Weights & Biases (optional,
-disabled by default), matplotlib/seaborn. `pip install -e .` installs the public dependencies,
-including GridWaveforms from a pinned GitHub commit. Install Git before running this command.
+disabled by default), matplotlib/seaborn. Install the pinned GridWaveforms wheel first.
+For local checks use the verified wheel as described in [Release checks](docs/RELEASE.md).
 The reader accepts existing global partitions with a waveform `.raw` file, Parquet labels,
 and a `.raw.meta.json` sidecar. The original benchmark’s
 actual training environment (Python 3.12.11, PyTorch 2.5.1+cu121, NumPy
@@ -199,3 +223,13 @@ the dataset (PROTECT-90 v1.0.0, DOI above) if you use it.
 ## License
 
 [MIT](LICENSE)
+
+## Supplementary preprocessing controls
+
+See [matched folds, training profiles and report generation](docs/SUPPLEMENTARY_REPLAY.md).
+
+## Numeric snapshots
+
+[Reference scores, repeated runs and supplementary controls](results/SNAPSHOT.md)
+are available as CSV files in the source distribution. Verify them without
+training using `python tools/verify_snapshot.py`.

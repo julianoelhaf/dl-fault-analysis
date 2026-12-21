@@ -20,3 +20,29 @@ results/*
 logs/
 mlruns/
 wandb/
+
+# Local cluster run inventory
+/PROTECT90_EXPERIMENTS.md
+
+# Curated numeric snapshots only
+!results/SNAPSHOT.md
+!results/snapshot.sha256
+!results/historical/
+results/historical/**
+!results/historical/v1.0.0/
+!results/historical/selection.csv
+!results/historical/v1.0.0/table_y_fault_class_main.csv
+!results/historical/v1.0.0/table_y_fault_line_main.csv
+!results/historical/v1.0.0/table_y_fault_location_main.csv
+!results/historical/v1.0.0/table_y_fault_present_main.csv
+!results/harmonized/
+results/harmonized/**
+!results/harmonized/repeated_folds.csv
+!results/harmonized/replacements.csv
+!results/harmonized/selection.csv
+!results/supplementary/
+results/supplementary/**
+!results/supplementary/earlier_fli50_folds.csv
+!results/supplementary/earlier_fli50_summary.csv
+!results/supplementary/paired_folds.csv
+!results/supplementary/paired_summary.csv

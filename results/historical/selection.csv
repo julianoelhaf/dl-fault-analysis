@@ -1,0 +1,181 @@
+task,model,window_ms,metric,run_id,reported
+FD,InceptionTime,10,f1,qm38ee35,0.996 ± 0.001
+FD,InceptionTime,20,f1,7mlx5orl,0.998 ± 0.001
+FD,InceptionTime,30,f1,8lxp1r34,0.998 ± 0.001
+FD,InceptionTime,40,f1,phz73eyf,0.999 ± 0.001
+FD,InceptionTime,50,f1,5i70gvz5,0.999 ± 0.000
+FD,TFT,10,f1,f9vsy0to,0.993 ± 0.001
+FD,TFT,20,f1,ab9q24ov,0.997 ± 0.000
+FD,TFT,30,f1,op2mh3yy,0.998 ± 0.000
+FD,TFT,40,f1,rg02f3an,0.999 ± 0.000
+FD,TFT,50,f1,flezvacl,0.999 ± 0.000
+FD,GRU,10,f1,yldshpvu,0.997 ± 0.001
+FD,GRU,20,f1,tynaxb11,0.995 ± 0.002
+FD,GRU,30,f1,w2u671pd,0.997 ± 0.000
+FD,GRU,40,f1,3c4gkxej,0.997 ± 0.001
+FD,GRU,50,f1,kb3hylqw,0.999 ± 0.000
+FD,Dilated CNN,10,f1,wrohg27d,0.993 ± 0.001
+FD,Dilated CNN,20,f1,ykpdxbs5,0.996 ± 0.001
+FD,Dilated CNN,30,f1,rzct1gkq,0.997 ± 0.001
+FD,Dilated CNN,40,f1,d5ollg5y,0.998 ± 0.000
+FD,Dilated CNN,50,f1,qcwctwth,0.999 ± 0.000
+FD,LSTM,10,f1,cunfusgu,0.996 ± 0.001
+FD,LSTM,20,f1,l89pjkvo,0.994 ± 0.003
+FD,LSTM,30,f1,k45rkgek,0.996 ± 0.002
+FD,LSTM,40,f1,jcdmfpwa,0.997 ± 0.002
+FD,LSTM,50,f1,dfwbqjuu,0.999 ± 0.001
+FD,CNN,10,f1,mujiuqir,0.991 ± 0.001
+FD,CNN,20,f1,xm74tv3w,0.995 ± 0.001
+FD,CNN,30,f1,1a2sjtqy,0.997 ± 0.000
+FD,CNN,40,f1,tixk0koq,0.998 ± 0.000
+FD,CNN,50,f1,p49rhih2,0.999 ± 0.000
+FD,TCN,10,f1,42kaji6v,0.992 ± 0.001
+FD,TCN,20,f1,aejqago4,0.994 ± 0.001
+FD,TCN,30,f1,lbkegyom,0.996 ± 0.001
+FD,TCN,40,f1,sir6dosy,0.998 ± 0.000
+FD,TCN,50,f1,jeoetmgz,0.999 ± 0.000
+FD,CNN--LSTM,10,f1,u7sooah6,0.992 ± 0.001
+FD,CNN--LSTM,20,f1,3ydw6kjx,0.993 ± 0.001
+FD,CNN--LSTM,30,f1,t0xda5cv,0.996 ± 0.001
+FD,CNN--LSTM,40,f1,aqpf43uu,0.998 ± 0.000
+FD,CNN--LSTM,50,f1,a3uupasq,0.999 ± 0.000
+FD,RNN,10,f1,ndbpmv5d,0.964 ± 0.031
+FD,RNN,20,f1,cttvgwth,0.944 ± 0.044
+FD,RNN,30,f1,5382nu0t,0.962 ± 0.021
+FD,RNN,40,f1,igyxg392,0.974 ± 0.006
+FD,RNN,50,f1,7grojy5x,0.963 ± 0.026
+FC,InceptionTime,10,f1_macro,0pyfrksc,0.998 ± 0.002
+FC,InceptionTime,20,f1_macro,e0mdaqju,0.999 ± 0.001
+FC,InceptionTime,30,f1_macro,ffb1ag81,0.999 ± 0.000
+FC,InceptionTime,40,f1_macro,25ivr622,0.999 ± 0.001
+FC,InceptionTime,50,f1_macro,irmtbou2,0.999 ± 0.000
+FC,GRU,10,f1_macro,120ic6w4,0.995 ± 0.003
+FC,GRU,20,f1_macro,c0flt8hp,0.997 ± 0.002
+FC,GRU,30,f1_macro,ax5oqq42,0.998 ± 0.000
+FC,GRU,40,f1_macro,s1zdv1p5,0.998 ± 0.001
+FC,GRU,50,f1_macro,6kpi1s4w,0.999 ± 0.001
+FC,CNN--LSTM,10,f1_macro,n9ynhinj,0.996 ± 0.002
+FC,CNN--LSTM,20,f1_macro,80n352ds,0.997 ± 0.001
+FC,CNN--LSTM,30,f1_macro,qwspjzci,0.998 ± 0.001
+FC,CNN--LSTM,40,f1_macro,jbhrhskn,0.998 ± 0.001
+FC,CNN--LSTM,50,f1_macro,xltahufb,0.998 ± 0.000
+FC,LSTM,10,f1_macro,0siudamh,0.995 ± 0.001
+FC,LSTM,20,f1_macro,n4r900p1,0.998 ± 0.001
+FC,LSTM,30,f1_macro,fa15jj80,0.998 ± 0.001
+FC,LSTM,40,f1_macro,8pqwl1tq,0.998 ± 0.001
+FC,LSTM,50,f1_macro,3hbekbpf,0.998 ± 0.001
+FC,TFT,10,f1_macro,aiw42u00,0.996 ± 0.003
+FC,TFT,20,f1_macro,vr76wbue,0.996 ± 0.001
+FC,TFT,30,f1_macro,sdtfexk6,0.995 ± 0.003
+FC,TFT,40,f1_macro,84i3464v,0.996 ± 0.001
+FC,TFT,50,f1_macro,emx48yqy,0.996 ± 0.001
+FC,Dilated CNN,10,f1_macro,93h2q86z,0.988 ± 0.004
+FC,Dilated CNN,20,f1_macro,e1vujzm2,0.991 ± 0.002
+FC,Dilated CNN,30,f1_macro,4fswm732,0.992 ± 0.002
+FC,Dilated CNN,40,f1_macro,grqdlj22,0.991 ± 0.002
+FC,Dilated CNN,50,f1_macro,r19rp2cx,0.993 ± 0.001
+FC,CNN,10,f1_macro,kzj3bl77,0.966 ± 0.005
+FC,CNN,20,f1_macro,ipvrxwxw,0.966 ± 0.006
+FC,CNN,30,f1_macro,x1y0cvdt,0.966 ± 0.005
+FC,CNN,40,f1_macro,2e1cyv5b,0.969 ± 0.008
+FC,CNN,50,f1_macro,vvc3fz5o,0.977 ± 0.001
+FC,TCN,10,f1_macro,u2t951sb,0.781 ± 0.014
+FC,TCN,20,f1_macro,eyuzsaze,0.766 ± 0.003
+FC,TCN,30,f1_macro,kt47q7vd,0.738 ± 0.027
+FC,TCN,40,f1_macro,snqyui6j,0.721 ± 0.017
+FC,TCN,50,f1_macro,h078ooo0,0.803 ± 0.006
+FC,RNN,10,f1_macro,lhcidehk,0.446 ± 0.489
+FC,RNN,20,f1_macro,lmp12d5v,0.326 ± 0.223
+FC,RNN,30,f1_macro,4a7v9tkz,0.335 ± 0.056
+FC,RNN,40,f1_macro,6uktrftq,0.312 ± 0.317
+FC,RNN,50,f1_macro,v78qadxn,0.730 ± 0.057
+FLI,GRU,10,f1_macro,18u3r4y7,0.980 ± 0.010
+FLI,GRU,20,f1_macro,q4sprol6,0.986 ± 0.005
+FLI,GRU,30,f1_macro,p2uec19x,0.995 ± 0.002
+FLI,GRU,40,f1_macro,6e40ltfy,0.995 ± 0.003
+FLI,GRU,50,f1_macro,gaqtra4k,0.994 ± 0.006
+FLI,InceptionTime,10,f1_macro,8j76u2lg,0.968 ± 0.015
+FLI,InceptionTime,20,f1_macro,8yw35taf,0.993 ± 0.003
+FLI,InceptionTime,30,f1_macro,fd922gj5,0.994 ± 0.007
+FLI,InceptionTime,40,f1_macro,6vzfo4ei,0.997 ± 0.002
+FLI,InceptionTime,50,f1_macro,0otpat17,0.995 ± 0.003
+FLI,TFT,10,f1_macro,q7fwgfzk,0.928 ± 0.015
+FLI,TFT,20,f1_macro,pf8aawya,0.989 ± 0.003
+FLI,TFT,30,f1_macro,ocp26pnd,0.996 ± 0.001
+FLI,TFT,40,f1_macro,d0vx9tyz,0.994 ± 0.002
+FLI,TFT,50,f1_macro,mcr7cadj,0.996 ± 0.002
+FLI,CNN--LSTM,10,f1_macro,417tcowh,0.938 ± 0.014
+FLI,CNN--LSTM,20,f1_macro,nmmpheqn,0.982 ± 0.003
+FLI,CNN--LSTM,30,f1_macro,735oneho,0.985 ± 0.005
+FLI,CNN--LSTM,40,f1_macro,233dzcd9,0.995 ± 0.002
+FLI,CNN--LSTM,50,f1_macro,vui26qn2,0.992 ± 0.006
+FLI,CNN,10,f1_macro,ieae7ull,0.952 ± 0.021
+FLI,CNN,20,f1_macro,hz4mw8bs,0.970 ± 0.009
+FLI,CNN,30,f1_macro,irl2w1k6,0.976 ± 0.003
+FLI,CNN,40,f1_macro,ylossir8,0.980 ± 0.004
+FLI,CNN,50,f1_macro,w98am7md,0.982 ± 0.006
+FLI,LSTM,10,f1_macro,0veqdzvq,0.968 ± 0.009
+FLI,LSTM,20,f1_macro,rwlg9kp1,0.992 ± 0.003
+FLI,LSTM,30,f1_macro,n05whj6i,0.989 ± 0.013
+FLI,LSTM,40,f1_macro,tbgqey1v,0.873 ± 0.167
+FLI,LSTM,50,f1_macro,msxep1x3,0.996 ± 0.002
+FLI,TCN,10,f1_macro,g8mshoz0,0.933 ± 0.013
+FLI,TCN,20,f1_macro,y78jqwiv,0.975 ± 0.004
+FLI,TCN,30,f1_macro,bqium6ih,0.972 ± 0.003
+FLI,TCN,40,f1_macro,t0kii4wz,0.970 ± 0.004
+FLI,TCN,50,f1_macro,lzbrjz1k,0.964 ± 0.002
+FLI,Dilated CNN,10,f1_macro,r0tt2w4q,0.916 ± 0.025
+FLI,Dilated CNN,20,f1_macro,u91suzuu,0.968 ± 0.011
+FLI,Dilated CNN,30,f1_macro,n25jw303,0.976 ± 0.007
+FLI,Dilated CNN,40,f1_macro,efy3dikc,0.964 ± 0.012
+FLI,Dilated CNN,50,f1_macro,k38imdf8,0.967 ± 0.019
+FLI,RNN,10,f1_macro,pjwydsgr,0.972 ± 0.012
+FLI,RNN,20,f1_macro,5xrnlq41,0.936 ± 0.015
+FLI,RNN,30,f1_macro,ey5egpht,0.870 ± 0.114
+FLI,RNN,40,f1_macro,jomorr1u,0.744 ± 0.256
+FLI,RNN,50,f1_macro,n7ql5o4r,0.821 ± 0.068
+FL,GRU,10,mae_pct,dr3v7b59,12.86 ± 0.30
+FL,GRU,20,mae_pct,dxlo0bkb,8.83 ± 0.23
+FL,GRU,30,mae_pct,rvpuwpfy,7.86 ± 0.21
+FL,GRU,40,mae_pct,s6ruzr7p,7.89 ± 0.26
+FL,GRU,50,mae_pct,wzw5afag,7.57 ± 0.23
+FL,InceptionTime,10,mae_pct,vxaeccjn,11.19 ± 0.83
+FL,InceptionTime,20,mae_pct,j0rcpuwc,9.54 ± 0.23
+FL,InceptionTime,30,mae_pct,b7k47pju,9.17 ± 0.29
+FL,InceptionTime,40,mae_pct,rpvlxetd,8.89 ± 0.30
+FL,InceptionTime,50,mae_pct,yhycxa9u,8.69 ± 0.32
+FL,LSTM,10,mae_pct,mylonmco,12.51 ± 0.67
+FL,LSTM,20,mae_pct,i8t210n6,10.39 ± 0.41
+FL,LSTM,30,mae_pct,ahh3gs9j,9.55 ± 0.25
+FL,LSTM,40,mae_pct,8gfkvoxz,9.91 ± 1.26
+FL,LSTM,50,mae_pct,c8ilma4p,9.38 ± 0.37
+FL,CNN--LSTM,10,mae_pct,fk1r2fj6,13.09 ± 0.76
+FL,CNN--LSTM,20,mae_pct,srdxo5cr,12.36 ± 0.98
+FL,CNN--LSTM,30,mae_pct,oiek5rj8,10.33 ± 0.52
+FL,CNN--LSTM,40,mae_pct,47ifde11,10.10 ± 1.69
+FL,CNN--LSTM,50,mae_pct,f0ln61pb,10.17 ± 2.42
+FL,TFT,10,mae_pct,7dpkgzf2,15.71 ± 0.76
+FL,TFT,20,mae_pct,ef34jm7t,15.50 ± 5.36
+FL,TFT,30,mae_pct,vwzdnwib,11.13 ± 0.59
+FL,TFT,40,mae_pct,aelth2qd,10.06 ± 0.50
+FL,TFT,50,mae_pct,jf70qlg6,8.30 ± 0.65
+FL,Dilated CNN,10,mae_pct,pbifh00j,15.48 ± 0.73
+FL,Dilated CNN,20,mae_pct,t9qhw4vr,12.55 ± 0.35
+FL,Dilated CNN,30,mae_pct,2y047h6h,12.35 ± 0.47
+FL,Dilated CNN,40,mae_pct,zij0z4wg,12.11 ± 0.11
+FL,Dilated CNN,50,mae_pct,5lqcvege,12.36 ± 0.26
+FL,RNN,10,mae_pct,5oru3jsp,15.31 ± 0.42
+FL,RNN,20,mae_pct,6ntd3kbk,14.09 ± 0.42
+FL,RNN,30,mae_pct,s48bexsd,13.70 ± 1.09
+FL,RNN,40,mae_pct,lu4r6ngo,13.62 ± 0.26
+FL,RNN,50,mae_pct,o67agvy8,13.56 ± 0.43
+FL,TCN,10,mae_pct,wkflnjfg,17.11 ± 0.44
+FL,TCN,20,mae_pct,ikrty4u9,14.52 ± 0.45
+FL,TCN,30,mae_pct,molulabj,13.54 ± 0.38
+FL,TCN,40,mae_pct,72yuurc9,13.57 ± 0.31
+FL,TCN,50,mae_pct,uilsc01c,13.18 ± 0.27
+FL,CNN,10,mae_pct,1tedpz00,17.67 ± 0.46
+FL,CNN,20,mae_pct,h5e0fdvn,16.02 ± 0.69
+FL,CNN,30,mae_pct,1p99fj9y,15.78 ± 0.79
+FL,CNN,40,mae_pct,viectqqn,15.02 ± 0.30
+FL,CNN,50,mae_pct,5wnz39z9,14.96 ± 0.37

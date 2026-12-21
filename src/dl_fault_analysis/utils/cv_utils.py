@@ -20,6 +20,26 @@ from dl_fault_analysis.utils.logging import get_logger
 logger = get_logger(__name__)
 
 
+def reference_folds(groups, *, topology, n_splits):
+    """Align the five frozen PROTECT-90 partitions with eligible window rows."""
+    if topology != "hv_double_line_90kv" or n_splits != 5:
+        raise ValueError("protect90-v1 requires PROTECT-90 and five folds")
+    try:
+        from gridwaveforms.splits import load_reference_split
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("protect90-v1 requires the GridWaveforms split API") from exc
+
+    ids = np.asarray(groups)
+    folds = []
+    for j in range(5):
+        split = load_reference_split("PROTECT-90", "v1", j)
+        masks = split.masks(ids)
+        if j == 0 and np.unique(ids).size != len(split.train + split.val + split.test):
+            raise ValueError("Incomplete PROTECT-90 episode population after filtering")
+        folds.append(tuple(np.flatnonzero(masks[r]) for r in ("train", "val", "test")))
+    return folds
+
+
 def build_cv_splits_stratified(
     y_all: np.ndarray,
     groups_np: np.ndarray,

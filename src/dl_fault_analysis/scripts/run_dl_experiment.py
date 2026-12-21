@@ -22,6 +22,7 @@ from dl_fault_analysis.data.task_spec import get_task_spec, infer_task_type_from
 from dl_fault_analysis.models.model_utils import create_model_from_name, get_device
 from dl_fault_analysis.utils.cv_utils import (
     build_cv_splits_stratified,
+    reference_folds,
     split_train_val_from_train_pool,
 )
 from dl_fault_analysis.utils.eval_utils import evaluate, predict_on_loader
@@ -223,8 +224,14 @@ def validate_checkpoint_metadata(
         )
 
 
+# Editable checkouts use the same YAML files that the wheel packages.
+_CONFIG_DIR = os.path.join(os.path.dirname(__file__), "..", "benchmark_config")
+if not os.path.isfile(os.path.join(_CONFIG_DIR, "main-config.yaml")):
+    _CONFIG_DIR = os.path.join(os.path.dirname(__file__), "../../../config")
+
+
 @hydra.main(
-    version_base=None, config_path="../../../config", config_name="main-config.yaml"
+    version_base=None, config_path=os.path.abspath(_CONFIG_DIR), config_name="main-config.yaml"
 )
 def main(config: MainConfig) -> None:
     """
@@ -242,6 +249,14 @@ def main(config: MainConfig) -> None:
     # ----------------------------
     # Reproducibility + perf knobs
     # ----------------------------
+    from dl_fault_analysis.controls import configure, prepare_inputs
+
+    control = configure(config)
+    protocol = getattr(config.training, "split_protocol", "legacy")
+    if control:
+        protocol = str(config.control)
+    elif protocol not in ("legacy", "protect90-v1"):
+        raise ValueError(f"Unknown split protocol: {protocol}")
     set_torch_perf_flags()
 
     # ----------------------------
@@ -382,6 +397,18 @@ def main(config: MainConfig) -> None:
     # ----------------------------
     # Reproducibility tracking
     # ----------------------------
+    n_splits = int(getattr(config.training, "n_splits", 5))
+    if protocol == "protect90-v1":
+        folds = reference_folds(
+            groups_used, topology=config.dataset.topology, n_splits=n_splits
+        )
+    if control:
+        folds = control.folds(np.asarray(groups_used))
+        if F_eff != 48 or T != window_ms * 64 // 10:
+            raise ValueError("Unexpected control input dimensions")
+        if config.get("control_check", True) is not False:
+            logger.info("Validated %s fold %d without training", protocol, control.fold)
+            return
     env_info = get_env_info()
     
 
@@ -406,28 +433,22 @@ def main(config: MainConfig) -> None:
     # Run-specific output directory (under configured out_dir)
     # ----------------------------
     top_out_dir = str(getattr(config.training, "out_dir", "outputs"))
+    if control:
+        top_out_dir = os.path.join(top_out_dir, "controls", protocol, model_name, str(window_ms))
+    if protocol == "protect90-v1":
+        top_out_dir = os.path.join(top_out_dir, protocol)
     run_id = wb_run.id if wb_run is not None else env_info["timestamp"].replace(":", "-")
     run_out_dir = os.path.join(top_out_dir, f"run_{run_id}")
-    os.makedirs(run_out_dir, exist_ok=True)
+    os.makedirs(run_out_dir, exist_ok=control is None)
 
     # ----------------------------
     # CV: episode-grouped 5-fold
     # ----------------------------
-    n_splits = int(getattr(config.training, "n_splits", 5))
-
     groups_np = (
         groups_used.to_numpy()
         if hasattr(groups_used, "to_numpy")
         else np.asarray(groups_used)
     )
-    splits = build_cv_splits_stratified(
-        y_all=y_all,
-        groups_np=groups_np,
-        task_type=task_type,
-        n_splits=n_splits,
-        seed=seed,
-    )
-
     training = config.training
     eval_only = bool(training.eval_only)
     resave_eval_only = bool(getattr(training, "resave_in_eval_only", False))
@@ -436,14 +457,24 @@ def main(config: MainConfig) -> None:
     if tune and shared is not None and (type(shared) is not int or not 0 <= shared < n_splits):
         raise ValueError(f"Invalid calibration fold: {shared}")
 
-    folds = []
-    for fold_idx, (pool, test_idx) in enumerate(splits):
-        idx_train, idx_val = split_train_val_from_train_pool(
-            groups_used, pool, float(training.val_size), int(training.split_seed) + fold_idx
+    if protocol == "legacy":
+        splits = build_cv_splits_stratified(
+            y_all=y_all, groups_np=groups_np, task_type=task_type, n_splits=n_splits, seed=seed
         )
+        folds = []
+        for fold_idx, (pool, test_idx) in enumerate(splits):
+            idx_train, idx_val = split_train_val_from_train_pool(
+                groups_used, pool, float(training.val_size), int(training.split_seed) + fold_idx
+            )
+            folds.append((idx_train, idx_val, test_idx))
+    else:
+        with open(os.path.join(run_out_dir, "split_protocol.txt"), "w", encoding="utf-8") as f:
+            f.write(protocol + "\n")
+    for fold_idx, (idx_train, idx_val, test_idx) in enumerate(folds):
+        if control and fold_idx != control.fold:
+            continue
         save_fold_splits(run_out_dir, fold_idx, idx_train, idx_val, test_idx,
                          labels_df_used, L.SAMPLE_ID)
-        folds.append((idx_train, idx_val, test_idx))
 
     if tune:
         fingerprint = tuning_fingerprint(
@@ -453,13 +484,17 @@ def main(config: MainConfig) -> None:
         wb_run.summary["protocol/n_splits"] = n_splits
 
     all_fold_metrics: list[dict] = []
-    ckpt_dir = str(training.ckpt_dir)
+    ckpt_dir = os.path.join(run_out_dir, "checkpoints") if control else str(training.ckpt_dir)
+    if protocol == "protect90-v1":
+        ckpt_dir = os.path.join(ckpt_dir, protocol)
     if shared is None and training.tune_lr_wd:
         ckpt_dir = os.path.join(ckpt_dir, "per_fold")
 
     best_lr, best_wd = float(training.learning_rate), float(training.weight_decay)
     selection = {}
     for fold_idx, (idx_train, idx_val, test_idx) in enumerate(folds):
+        if control and fold_idx != control.fold:
+            continue
         if tune and (shared is None or fold_idx == 0):
             source = fold_idx if shared is None else shared
             train, val, _ = folds[source]
@@ -493,11 +528,15 @@ def main(config: MainConfig) -> None:
         )
 
         # loaders for this fold (memmap-safe via row_indices=valid_row_idx)
+        loader_inputs = X_used, feature_indices_for_ds, valid_row_idx
+        if control:
+            loader_inputs = prepare_inputs(control, config, run_out_dir, *loader_inputs,
+                                           groups_np, folds[fold_idx])
         train_loader, val_loader, test_loader = make_loaders(
-            X_used=X_used,
+            X_used=loader_inputs[0],
             y_all=y_all,
             task_type=task_type,
-            feature_indices_for_ds=feature_indices_for_ds,
+            feature_indices_for_ds=loader_inputs[1],
             idx_train=idx_train,
             idx_val=idx_val,
             idx_test=test_idx,
@@ -506,7 +545,8 @@ def main(config: MainConfig) -> None:
             num_workers=int(config.training.num_workers),
             pin_memory=bool(config.training.pin_memory),
             prefetch_factor=int(config.training.prefetch_factor),
-            row_indices=valid_row_idx,
+            row_indices=loader_inputs[2],
+            apply_minmax=not control or control.mode == "mm",
         )
 
         logger.info(
@@ -642,6 +682,8 @@ def main(config: MainConfig) -> None:
             )
             logger.info("Saved fold predictions: %s", pred_path)
         except Exception as e:
+            if control:
+                raise
             logger.warning("Failed to save fold predictions: %s", e)
         
         if task_type in {"binary", "multiclass"}:
@@ -750,6 +792,13 @@ def main(config: MainConfig) -> None:
     # df already has one row per fold (single seed)
     df_fold = df.sort_values("fold")
 
+    if control:
+        # A single array task must never be reported as a five-fold aggregate.
+        from dl_fault_analysis.controls import finish
+        df_fold.to_csv(os.path.join(run_out_dir, "cv5_fold_metrics.csv"), index=False)
+        finish(control, config, run_out_dir, labels_df_used, y_all, folds[control.fold])
+        return
+
     # mean±std over folds
     mean_metrics = {f"cv5_mean/{c[5:]}": float(df_fold[c].mean()) for c in metric_cols}
     std_metrics = {
@@ -828,7 +877,9 @@ def setup_wandb_logging(
                 "lr": float(config.training.learning_rate),
                 "weight_decay": float(config.training.weight_decay),
                 "epochs": int(config.training.epochs),
-                "split_seed": int(config.training.split_seed),
+                **({"split_protocol": "protect90-v1"}
+                   if getattr(config.training, "split_protocol", "legacy") == "protect90-v1"
+                   else {"split_seed": int(config.training.split_seed)}),
                 "n_seeds": 1,
                 # Reproducibility info
                 "git_commit": env_info.get("git_commit"),
@@ -848,7 +899,10 @@ def setup_wandb_logging(
             else len(np.unique(groups_used))
         )
         wb_run.summary["data/n_groups_used"] = int(n_groups)
-        wb_run.summary["protocol/split_seed"] = int(config.training.split_seed)
+        if getattr(config.training, "split_protocol", "legacy") == "protect90-v1":
+            wb_run.summary["protocol/split_protocol"] = "protect90-v1"
+        else:
+            wb_run.summary["protocol/split_seed"] = int(config.training.split_seed)
         wb_run.summary["protocol/training_seeds"] = [int(seed)]
         # Environment reproducibility info
         wb_run.summary["env/timestamp"] = env_info["timestamp"]

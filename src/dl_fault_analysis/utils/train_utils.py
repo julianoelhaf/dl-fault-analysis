@@ -321,6 +321,7 @@ def make_loaders(
     pin_memory: bool,
     prefetch_factor: int,
     row_indices: Optional[np.ndarray] = None,
+    apply_minmax: bool = True,
 ) -> Tuple[DataLoader, DataLoader, DataLoader]:
     """
     Create train/val/test loaders.
@@ -384,6 +385,7 @@ def make_loaders(
             task_type=task_type,
             feature_indices=feature_indices_for_ds,
             row_indices=row_indices,
+            apply_minmax=apply_minmax,
         )
 
     train_ds = _ds(idx_train)
