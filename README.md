@@ -17,7 +17,7 @@ Dataset: **PROTECT-90 v1.0.0**, DOI: [10.5281/zenodo.21109169](https://doi.org/1
 This repository contains the deep-learning benchmark code (four protection
 tasks, nine architectures) plus three reviewer-added evaluations
 (reduced-observability sensitivity, communication-perturbation robustness,
-and a classical impedance-based localization baseline). This release candidate requires GridWaveforms 0.3.0rc8.
+and a classical impedance-based localization baseline). This release candidate requires GridWaveforms 0.3.0rc9.
 The quick start targets a separate GridWaveforms GitHub release. See the [release instructions](docs/RELEASE.md). See
 [Reproducibility notes](#reproducibility-notes) for exactly what is and is
 not reproducible from this repository alone.
@@ -106,7 +106,7 @@ Results and checkpoints use a separate `protect90-v1` subdirectory. Each
 run records the protocol and all five sets of episode IDs. This option
 applies only to the global runner, independently of the paper-specific studies.
 
-GridWaveforms 0.3.0rc8 includes the frozen assignment and verifies its
+GridWaveforms 0.3.0rc9 includes the frozen assignment and verifies its
 checksum locally. No separate checkout or path override is required.
 The option selects a shared partition only. Keep the original target,
 preprocessing, training population and split settings for historical results.

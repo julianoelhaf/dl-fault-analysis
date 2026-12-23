@@ -1,1 +1,1 @@
-https://github.com/julianoelhaf/GridWaveforms/releases/download/v0.3.0rc8/gridwaveforms-0.3.0rc8-py3-none-any.whl#sha256=65435df63884db932e8682685776e11ddcff6ddfa40c20e221ef12a092e09adf
+https://github.com/julianoelhaf/GridWaveforms/releases/download/v0.3.0rc9/gridwaveforms-0.3.0rc9-py3-none-any.whl#sha256=13ac07a2946cec7a2ea18b57ad6c5533316cdcace2dac38a770308546aa828bb

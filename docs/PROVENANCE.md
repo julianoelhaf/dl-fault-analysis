@@ -74,8 +74,9 @@ and none duplicate core FD/FC/FLI/FL functionality already present here).
 ## Reading windows with GridWaveforms
 
 The active companion reads materialized windows with [GridWaveforms](https://github.com/julianoelhaf/GridWaveforms)
-and pins version 0.3.0rc8 in `pyproject.toml`. The Table 10 verifier
-retains the original producer identifier for receipts from `c20d6a3`.
+and pins version 0.3.0rc9 in `pyproject.toml`. The Table 10 verifier
+retains the original producer identifier for receipts from
+0.3.0rc8 and `c20d6a3`.
 New receipts record the installed release. Historical partitions consisting of waveform bytes,
 Parquet labels, and feature metadata can be used as they are. The paper’s `v1.0.0` tag retains the
 reader and dependency declarations used for the published reproduction.
