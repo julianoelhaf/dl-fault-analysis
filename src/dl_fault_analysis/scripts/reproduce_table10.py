@@ -29,8 +29,8 @@ from dl_fault_analysis.scripts.run_impedance_baseline import (
 )
 
 RELEASE_DOI = "10.5281/zenodo.21109169"
-GRIDWAVEFORMS_REVISION = "0.3.0rc8"
-LEGACY_REVISION = "c20d6a3b56666690f7880e6a5a3c3097bc0349e3"
+GRIDWAVEFORMS_REVISION = "0.3.0rc9"
+PREVIOUS_REVISIONS = ("0.3.0rc8", "c20d6a3b56666690f7880e6a5a3c3097bc0349e3")
 ARCHIVE = "hv_double_line_90kv_preprocessed_data.zip"
 LABELS = "hv_double_line_90kv_labels.csv"
 RELEASE_MD5 = {
@@ -309,8 +309,8 @@ def _verify(work: Path, width: int) -> Path:
     actual = _partition_receipt(work, width, raw)
     # Older receipts name their original producer. Verify the same files,
     # extraction geometry, counts, waveform digest and ordered label digest.
-    if receipt.get("gridwaveforms_revision") == LEGACY_REVISION:
-        actual["gridwaveforms_revision"] = LEGACY_REVISION
+    if receipt.get("gridwaveforms_revision") in PREVIOUS_REVISIONS:
+        actual["gridwaveforms_revision"] = receipt["gridwaveforms_revision"]
     for key, value in actual.items():
         if receipt.get(key) != value:
             raise ValueError(f"{path}: verification failed for {key}")

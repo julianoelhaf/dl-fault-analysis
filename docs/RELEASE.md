@@ -9,7 +9,7 @@ build output in its own directory.
 ```bash
 python -m pip install build
 python -m build
-python -m pip install DIST/gridwaveforms-0.3.0rc8-py3-none-any.whl dist/*.whl
+python -m pip install DIST/gridwaveforms-0.3.0rc9-py3-none-any.whl dist/*.whl
 python -m pip check
 python tools/verify_release.py > release-check.json
 python -m pip freeze --all > environment.txt
@@ -49,7 +49,7 @@ python tools/verify_release.py --control-splits /path/to/ml-fault-analysis/src/m
 ~~~
 
 The release workflow expects the verified wheel as an asset of the
-GridWaveforms GitHub release `v0.3.0rc8`. Its URL and SHA-256 digest are
+GridWaveforms GitHub release `v0.3.0rc9`. Its URL and SHA-256 digest are
 pinned in [requirements-github.txt](../requirements-github.txt).
 Before releasing this package, check that the asset is downloadable and
 matches the digest. If the asset changes, repeat the local installation and

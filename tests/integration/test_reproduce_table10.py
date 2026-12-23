@@ -83,16 +83,17 @@ def _baseline(raw, work, dest):
     ))
 
 
-def test_legacy_producer_identity(release, tmp_path):
+@pytest.mark.parametrize("producer", table.PREVIOUS_REVISIONS)
+def test_previous_producer_identity(release, tmp_path, producer):
     import json
 
     data, _ = release
-    work = tmp_path / "legacy"
+    work = tmp_path / "previous"
     raw = _build(data, work)
     path = table._receipt_path(raw)
     saved = json.loads(path.read_bytes())
-    assert saved["gridwaveforms_revision"] == "0.3.0rc8"
-    saved["gridwaveforms_revision"] = table.LEGACY_REVISION
+    assert saved["gridwaveforms_revision"] == table.GRIDWAVEFORMS_REVISION
+    saved["gridwaveforms_revision"] = producer
     path.write_text(json.dumps(saved))
     before = path.read_bytes()
     assert table._verify(work, 50) == raw

@@ -55,7 +55,7 @@ def verify(control_splits=None):
             "Install the wheel in a clean environment without a source path override")
     citation = yaml.safe_load((ROOT / "CITATION.cff").read_bytes())
     require(dist.version == citation["version"], "Citation and installed release differ")
-    require(version("gridwaveforms") == "0.3.0rc8", "Unexpected GridWaveforms version")
+    require(version("gridwaveforms") == "0.3.0rc9", "Unexpected GridWaveforms version")
     source = ROOT / "src" / PACKAGE
     expected = {p.relative_to(source): p for p in source.rglob("*.py")}
     for path in (ROOT / "config").rglob("*.yaml"):
