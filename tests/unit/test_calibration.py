@@ -34,9 +34,9 @@ def cfg(tmp_path, monkeypatch):
         return compose(config_name="main-config", overrides=["training.target_label=y_fault_location"])
 
 
-@pytest.mark.parametrize("shared", [0, 2, None])
-def test_runner_uses_exact_inner_indices(cfg, shared, monkeypatch, tmp_path):
-    cfg.training.calib_fold = shared
+@pytest.fixture
+def fake_run(monkeypatch):
+    """Replace data access and fitting. Return the inputs and the recorded calls."""
     groups = np.repeat(np.arange(20), 2)
     labels = pd.DataFrame({runner.L.SAMPLE_ID: groups, "y_fault_location": groups / 20})
     x = np.zeros((40, 4, 2), dtype="float32")
@@ -62,6 +62,13 @@ def test_runner_uses_exact_inner_indices(cfg, shared, monkeypatch, tmp_path):
     monkeypatch.setattr(runner, "evaluate", lambda *a, **k: {"mae": 0.1})
     monkeypatch.setattr(runner, "predict_on_loader", lambda **kw: ([], [], None))
     monkeypatch.setattr(runner, "save_fold_predictions", lambda **kw: None)
+    return groups, calls, actual
+
+
+@pytest.mark.parametrize("shared", [0, 2, None])
+def test_runner_uses_exact_inner_indices(cfg, shared, fake_run, tmp_path):
+    cfg.training.calib_fold = shared
+    groups, calls, actual = fake_run
     runner.main.__wrapped__(cfg)
     assert [k for k, *_ in calls] == ([shared] if shared is not None else list(range(5)))
     for k, train, val in calls:
@@ -80,6 +87,24 @@ def test_runner_uses_exact_inner_indices(cfg, shared, monkeypatch, tmp_path):
     checkpoint = next(tmp_path.rglob("*.pt"))
     ckpt = runner.load_checkpoint_into_model(checkpoint, torch.nn.Linear(1, 1), torch.device("cpu"))
     assert ckpt["selection"]["weight_decay_used"] == 0.01
+
+
+def test_eval_only_rejects_other_calibration(cfg, fake_run):
+    cfg.training.calib_fold = 0
+    runner.main.__wrapped__(cfg)
+    cfg.training.eval_only = True
+    runner.main.__wrapped__(cfg)
+    # Without tuning, per-fold runs share the directory of the runs tuned on fold 0.
+    cfg.training.calib_fold, cfg.training.tune_lr_wd = None, False
+    with pytest.raises(ValueError, match="tuned on fold 0"):
+        runner.main.__wrapped__(cfg)
+
+
+def test_eval_only_accepts_fixed_settings(cfg, fake_run):
+    cfg.training.calib_fold, cfg.training.tune_lr_wd = None, False
+    runner.main.__wrapped__(cfg)
+    cfg.training.eval_only = True
+    runner.main.__wrapped__(cfg)
 
 
 def test_cache_requires_same_protocol_and_split(cfg, monkeypatch, tmp_path):
@@ -112,6 +137,12 @@ def test_cache_requires_same_protocol_and_split(cfg, monkeypatch, tmp_path):
     for change in (dict(idx_val=y[4:5]), dict(fold_idx=1), dict(max_epochs=100),
                    dict(lrs=[0.01001, 0.001]), dict(idx_train=y[1:3])):
         assert tune(**(args | change))[2]["cache_id"] != result[2]["cache_id"]
+    assert fit.call_count == 12
+
+    blocked = tmp_path / "file"
+    blocked.write_text("")
+    with pytest.raises(OSError):
+        tune(**(args | {"cache_dir": str(blocked)}))
     assert fit.call_count == 12
 
     monkeypatch.setattr(tuning, "evaluate", lambda **kw: {"mae": float("nan")})
