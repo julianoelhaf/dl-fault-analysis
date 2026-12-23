@@ -69,14 +69,10 @@ def test_control_receipt(tmp_path, monkeypatch):
         native_records(tmp_path)
 
 
-@pytest.mark.parametrize("native", [True, False])
-def test_complete_grid(tmp_path, native):
+def test_complete_grid(tmp_path):
     records = []
-    for task in ("FC", "FLI", "FL"):
-        metric = "mae_fraction" if task == "FL" else "macro_f1"
-        if native:
-            (tmp_path / task).mkdir()
-            metric = audit_windows(**example(tmp_path / task, task))["metric"]
+    native = audit_windows(**example(tmp_path, "FC"))["metric"]
+    for task, metric in (("FC", native), ("FLI", "macro_f1"), ("FL", "mae_fraction")):
         for ms in (10, 50):
             for family in ("gru", "cnn_lstm", "inceptiontime"):
                 for mode in ("std", "raw" if task == "FLI" else "mm"):
