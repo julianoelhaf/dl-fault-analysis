@@ -97,6 +97,10 @@ def tune_lr_wd_on_single_fold(
         logger.info("[tuning] Cache hit: %s", cache_path)
         return float(d["best_lr"]), float(d["best_wd"]), d
 
+    # Fail before the search, not after it, if the result cannot be stored.
+    os.makedirs(cache_dir, exist_ok=True)
+    tempfile.TemporaryFile(dir=cache_dir).close()
+
     n_train_before = int(len(idx_train))
     n_val = int(len(idx_val))
 

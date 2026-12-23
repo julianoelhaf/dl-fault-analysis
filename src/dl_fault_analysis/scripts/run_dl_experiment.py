@@ -609,6 +609,10 @@ def main(config: MainConfig) -> None:
                 expected_window_s=float(config.window_extraction.window_length),
             )
             selection = ckpt.get("selection", {})
+            wanted = fold_idx if shared is None else shared
+            if selection.get("calib_fold", wanted) != wanted:
+                raise ValueError(f"Checkpoint was tuned on fold {selection['calib_fold']}, "
+                                 f"expected fold {wanted}: {ckpt_path}")
             logger.info("Loaded checkpoint: %s", ckpt_path)
         else:
             train_best_on_val(

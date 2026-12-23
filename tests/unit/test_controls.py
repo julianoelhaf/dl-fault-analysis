@@ -9,6 +9,8 @@ import pytest
 from dl_fault_analysis.controls import configure, prepare_inputs, finish
 from dl_fault_analysis.scripts.control_report import summarize, native_records
 from dl_fault_analysis.data.data_utils import WindowedDataset
+from dl_fault_analysis.validation.windows import audit_windows
+from test_window_evidence import example
 
 
 def cfg():
@@ -67,16 +69,17 @@ def test_control_receipt(tmp_path, monkeypatch):
         native_records(tmp_path)
 
 
-def test_complete_grid():
+def test_complete_grid(tmp_path):
     records = []
-    for task in ("FC", "FLI", "FL"):
+    native = audit_windows(**example(tmp_path, "FC"))["metric"]
+    for task, metric in (("FC", native), ("FLI", "macro_f1"), ("FL", "mae_fraction")):
         for ms in (10, 50):
             for family in ("gru", "cnn_lstm", "inceptiontime"):
                 for mode in ("std", "raw" if task == "FLI" else "mm"):
                     for fold in range(5):
                         records.append(dict(task=task, ms=ms, mode=mode, fold=fold,
                             model=family + ("_regressor" if task == "FL" else "_classifier"),
-                            metric="mae_fraction" if task == "FL" else "macro_f1",
+                            metric=metric,
                             missing=[], failed=[], hashes={"prediction": "a"*64},
                             score=.1 if mode == "std" else .2))
     pairs, summary = summarize(records)

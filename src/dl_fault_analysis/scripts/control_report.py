@@ -34,9 +34,10 @@ def summarize(records):
         if mode not in ("std", _BASE[task]) or record["failed"] or record["missing"]:
             raise ValueError("Unverified control")
         score = record["score"]
-        metric = "mae_fraction" if task == "FL" else "macro_f1"
-        if (record["metric"] != metric or not np.isfinite(score) or score < 0
-                or (metric == "macro_f1" and score > 1)):
+        # Native receipts say f1_macro, archived pairs macro_f1. Both are macro F1.
+        metrics = ("mae_fraction",) if task == "FL" else ("f1_macro", "macro_f1")
+        if (record["metric"] not in metrics or not np.isfinite(score) or score < 0
+                or (task != "FL" and score > 1)):
             raise ValueError("Invalid score")
         _digest(record["hashes"]["prediction"])
         if "label_hash" in record:
